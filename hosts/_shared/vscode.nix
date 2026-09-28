@@ -5,7 +5,7 @@
 }: {
   environment.systemPackages = with pkgs; [
     (vscode-with-extensions.override {
-      vscode = unstable.antigravity; # vscodium;
+      vscode = unstable.antigravity-ide; # vscodium;
       vscodeExtensions = with vscode-extensions;
         [
           # vscodevim.vim

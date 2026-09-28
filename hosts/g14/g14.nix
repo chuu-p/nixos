@@ -221,6 +221,7 @@
     };
     mullvad-vpn = {
       enable = true;
+      package = pkgs.mullvad-vpn;
     };
     tailscale.enable = true;
     gnome.gnome-keyring.enable = true;

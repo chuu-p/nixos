@@ -392,6 +392,7 @@ in {
 
   programs.yazi = {
     enable = true;
+    shellWrapperName = "yy";
     settings = {
       opener = {
         play = [{ run = ''mpv --force-window "$@"''; desc = "MPV"; }];

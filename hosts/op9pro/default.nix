@@ -40,7 +40,7 @@ in {
       typescript-language-server
     ]
     ++ [
-      inputs.nix4nvchad.packages.${pkgs.system}.nvchad
+      inputs.nix4nvchad.packages.${pkgs.stdenv.hostPlatform.system}.nvchad
     ];
 
   environment.etcBackupExtension = ".bak";
