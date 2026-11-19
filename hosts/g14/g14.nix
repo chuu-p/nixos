@@ -274,12 +274,27 @@
   xdg.portal = {
     enable = true;
     wlr.enable = true;
-    extraPortals = [pkgs.xdg-desktop-portal-gtk pkgs.xdg-desktop-portal-wlr];
+    extraPortals = [
+      pkgs.xdg-desktop-portal-gtk
+      pkgs.xdg-desktop-portal-wlr
+      # Only provides org.freedesktop.impl.portal.RemoteDesktop, needed so KDE
+      # Connect's mousepad plugin can inject mouse/keyboard events over Wayland.
+      # Neither the wlr nor the gtk backend implements it, which made remote
+      # input fail with "RemoteDesktop portal not authenticated" / no such
+      # interface. Drives sway via zwlr_virtual_pointer + zwp_virtual_keyboard.
+      pkgs.xdg-desktop-portal-luminous
+    ];
     config = {
       common = {
         default = [
           "gtk"
         ];
+        # Keep screen sharing/screenshots on wlr, since luminous also claims
+        # these interfaces and would otherwise race for them.
+        "org.freedesktop.impl.portal.ScreenCast" = ["wlr"];
+        "org.freedesktop.impl.portal.Screenshot" = ["wlr"];
+        # KDE Connect mouse + keyboard sharing from the phone.
+        "org.freedesktop.impl.portal.RemoteDesktop" = ["luminous"];
       };
     };
   };

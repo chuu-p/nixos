@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# un-stick ASUS EC power throttle: 5W cap + whisper mode after battery ran flat
+sudo sh -c '
+echo 0 > /sys/devices/platform/asus-nb-wmi/throttle_thermal_policy
+echo 35 > /sys/devices/platform/asus-nb-wmi/ppt_pl1_spl
+echo 45 > /sys/devices/platform/asus-nb-wmi/ppt_pl2_sppt
+'
+grep . /sys/devices/platform/asus-nb-wmi/throttle_thermal_policy \
+      /sys/devices/platform/asus-nb-wmi/ppt_pl1_spl \
+      /sys/devices/platform/asus-nb-wmi/ppt_pl2_sppt

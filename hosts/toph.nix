@@ -13,7 +13,10 @@
     nixos-hardware.nixosModules.raspberry-pi-5
   ];
 
-  boot.kernelPackages = pkgs.linuxPackages_rpi4;
+  # Pi 5: use nixos-raspberrypi vendor kernel (prebuilt on cachix), not nixos-hardware's nixpkgs linux-rpi
+  boot.kernelPackages = pkgs.linuxPackages_rpi5;
+  # RPi kernels have no tpm-crb; NixOS 26.05 enables initrd TPM2 by default
+  boot.initrd.systemd.tpm2.enable = false;
 
   networking.hostName = "toph";
 
@@ -132,6 +135,21 @@
   };
 
   services.tailscale.enable = true;
+
+  # tailscaled stores serve/funnel state; this re-applies it after restarts.
+  systemd.services.tailscale-funnel-tafl = {
+    description = "Tailscale Funnel for tafl.online (toph:443 -> nginx:80)";
+    after = ["tailscaled.service" "nginx.service"];
+    wants = ["tailscaled.service"];
+    wantedBy = ["multi-user.target"];
+    path = [pkgs.unstable.tailscale];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.unstable.tailscale}/bin/tailscale funnel --bg --yes --https=443 http://127.0.0.1:80";
+      ExecStop = "${pkgs.unstable.tailscale}/bin/tailscale funnel --https=443 off";
+    };
+  };
 
   services.maddy = {
     enable = true;

@@ -14,6 +14,11 @@
 
   networking.hostName = "jinora";
 
+  # Use nixos-raspberrypi vendor kernel (prebuilt on cachix), not nixos-hardware's nixpkgs linux-rpi
+  boot.kernelPackages = pkgs.linuxPackages_rpi4;
+  # RPi kernels have no tpm-crb; NixOS 26.05 enables initrd TPM2 by default
+  boot.initrd.systemd.tpm2.enable = false;
+
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = false;

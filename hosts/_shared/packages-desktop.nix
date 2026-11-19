@@ -21,7 +21,7 @@
     i3status # status bar
     i3status-rust # status bar
     kdePackages.kcalc # calculator
-    alacritty # terminal emulator
+    kitty # terminal emulator
     libnotify # notifications
     # logseq # obsidian open source
     mcomix # manga viewer

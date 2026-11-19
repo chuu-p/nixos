@@ -5,18 +5,25 @@
   config,
   nixos-hardware,
   nixos-raspberrypi,
-  ...}
-: {
+  ...
+}: {
   imports = [
     nixos-raspberrypi.lib.inject-overlays
     nixos-raspberrypi.nixosModules.trusted-nix-caches
     ./common/base.nix
     nixos-hardware.nixosModules.raspberry-pi-5
-    inputs.sops-nix.nixosModules.sops
-    inputs.hermes-agent.nixosModules.default
+    # Pumpkin module (Rust Minecraft server) — not in the locked nixpkgs yet
+    "${inputs.nixpkgs-unstable}/nixos/modules/services/games/pumpkin.nix"
+    # inputs.sops-nix.nixosModules.sops
+    # inputs.hermes-agent.nixosModules.default
   ];
 
   networking.hostName = "iroh";
+
+  # Use nixos-raspberrypi vendor kernel (prebuilt on cachix), not nixos-hardware's nixpkgs linux-rpi
+  boot.kernelPackages = pkgs.linuxPackages_rpi5;
+  # RPi kernels have no tpm-crb; NixOS 26.05 enables initrd TPM2 by default
+  boot.initrd.systemd.tpm2.enable = false;
 
   services.openssh = {
     enable = true;
@@ -52,7 +59,7 @@
     options = ["noatime"];
   };
 
-  # NVMe SSD: hermes state + nixos checkout for agent-managed rebuilds
+  # NVMe SSD: pumpkin world data + general bulk storage
   fileSystems."/mnt/at-1" = {
     device = "/dev/disk/by-uuid/04c06918-7370-4f52-a355-6e653c5dc174";
     fsType = "btrfs";
@@ -60,58 +67,117 @@
   };
 
   # ── Hermes agent: persistent agent, reachable via Discord DMs ──
-  sops = {
-    age.sshKeyPaths = ["/home/chuu/.ssh/id_ed25519"];
-    secrets."hermes-env" = {
-      sopsFile = ../secrets/hermes.env;
-      format = "dotenv";
-    };
-  };
+  # sops = {
+  #   age.sshKeyPaths = ["/home/chuu/.ssh/id_ed25519"];
+  #   secrets."hermes-env" = {
+  #     sopsFile = ../secrets/hermes.env;
+  #     format = "dotenv";
+  #   };
+  # };
 
-  services.hermes-agent = {
+  # services.hermes-agent = {
+  #   enable = true;
+  #   # State (memory, sessions, skills) lives on the NVMe
+  #   stateDir = "/mnt/at-1/hermes";
+  #   # OPENCODE_GO_API_KEY, DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS
+  #   environmentFiles = [config.sops.secrets."hermes-env".path];
+  #   settings = {
+  #     model = {
+  #       provider = "opencode-go";
+  #       default = "muse-spark-1.2-contributor";
+  #     };
+  #     platforms.discord.enabled = true;
+  #   };
+  #   hermesHomeFiles."SOUL.md" = ''
+  #     You are Hermes, the persistent agent of iroh, a Raspberry Pi 5 running NixOS.
+  #     You help manage this machine: you may restart services and prepare nixos-rebuild changes.
+  #     The NixOS configuration lives in /mnt/at-1/nixos (a git checkout of the cluster repo).
+  #     Sudo is allowed for systemctl and nixos-rebuild; check before you restart and never destroy data on the NVMe.
+  #   '';
+  # };
+
+  # # Agent-managed machine: relax the module's sandbox so sudo/nixos-rebuild work.
+  # systemd.services.hermes-agent = {
+  #   serviceConfig = {
+  #     NoNewPrivileges = lib.mkForce false;
+  #     ProtectSystem = lib.mkForce "off";
+  #   };
+  #   after = ["mnt-at\\x2d1.mount"];
+  #   requires = ["mnt-at\\x2d1.mount"];
+  # };
+
+  # # Sudo for the agent. nixos-rebuild is root-equivalent (flake code runs as
+  # # root) — accepted risk on iroh, which only runs the agent itself.
+  # security.sudo.extraRules = [
+  #   {
+  #     users = ["hermes"];
+  #     commands = [
+  #       {command = "/run/current-system/sw/bin/nixos-rebuild"; options = ["NOPASSWD"];}
+  #       {command = "/run/current-system/sw/bin/systemctl"; options = ["NOPASSWD"];}
+  #     ];
+  #   }
+  # ];
+
+  # # chuu shares HERMES_HOME with the gateway for CLI use over ssh
+  # services.hermes-agent.addToSystemPackages = true;
+  # users.users.chuu.extraGroups = ["hermes"];
+
+  # ── Pumpkin: small survival server (3 players, no mods) ──
+  # Join via Tailscale: iroh:25565 (or 100.85.138.112:25565)
+  # Funnel was removed: it mangles Minecraft's raw TCP handshake.
+  services.pumpkin = {
     enable = true;
-    # State (memory, sessions, skills) lives on the NVMe
-    stateDir = "/mnt/at-1/hermes";
-    # OPENCODE_GO_API_KEY, DISCORD_BOT_TOKEN, DISCORD_ALLOWED_USERS
-    environmentFiles = [config.sops.secrets."hermes-env".path];
+    # Locked nixpkgs predates the package; overlay exposes pkgs.unstable.pumpkin
+    package = pkgs.unstable.pumpkin;
+    openFirewall = true;
+    dataDir = "/mnt/at-1/minecraft";
     settings = {
-      model = {
-        provider = "opencode-go";
-        default = "muse-spark-1.2-contributor";
+      default_gamemode = "Survival";
+      default_difficulty = "Normal";
+      op_permission_level = 4;
+      allow_nether = true;
+      allow_end = true;
+      hardcore = false;
+      # Public Funnel: enable whitelist once friend UUIDs are known
+      # (white_list = true + whitelist entries, or /whitelist add in-game)
+      white_list = false;
+      default_level_name = "world";
+      networking.java = {
+        enabled = true;
+        address = "0.0.0.0:25565";
+        max_players = 4;
+        view_distance = 8;
+        simulation_distance = 6;
+        motd = "iroh survival — 3 players, no mods";
       };
-      platforms.discord.enabled = true;
+      networking.bedrock.enabled = false;
+      networking.rcon.enabled = false;
     };
-    hermesHomeFiles."SOUL.md" = ''
-      You are Hermes, the persistent agent of iroh, a Raspberry Pi 5 running NixOS.
-      You help manage this machine: you may restart services and prepare nixos-rebuild changes.
-      The NixOS configuration lives in /mnt/at-1/nixos (a git checkout of the cluster repo).
-      Sudo is allowed for systemctl and nixos-rebuild; check before you restart and never destroy data on the NVMe.
-    '';
   };
 
-  # Agent-managed machine: relax the module's sandbox so sudo/nixos-rebuild work.
-  systemd.services.hermes-agent = {
-    serviceConfig = {
-      NoNewPrivileges = lib.mkForce false;
-      ProtectSystem = lib.mkForce "off";
-    };
+  # Module defaults to DynamicUser + ProtectSystem=strict, which cannot write
+  # to a custom dataDir on the NVMe. Use a static user and allow that path.
+  users.users.pumpkin = {
+    isSystemUser = true;
+    group = "pumpkin";
+  };
+  users.groups.pumpkin = {};
+  systemd.tmpfiles.rules = [
+    "d /mnt/at-1/minecraft 0750 pumpkin pumpkin -"
+  ];
+  systemd.services.pumpkin = {
     after = ["mnt-at\\x2d1.mount"];
     requires = ["mnt-at\\x2d1.mount"];
+    serviceConfig = {
+      DynamicUser = lib.mkForce false;
+      User = "pumpkin";
+      Group = "pumpkin";
+      ReadWritePaths = ["/mnt/at-1/minecraft"];
+    };
   };
 
-  # Sudo for the agent. nixos-rebuild is root-equivalent (flake code runs as
-  # root) — accepted risk on iroh, which only runs the agent itself.
-  security.sudo.extraRules = [
-    {
-      users = ["hermes"];
-      commands = [
-        {command = "/run/current-system/sw/bin/nixos-rebuild"; options = ["NOPASSWD"];}
-        {command = "/run/current-system/sw/bin/systemctl"; options = ["NOPASSWD"];}
-      ];
-    }
-  ];
-
-  # chuu shares HERMES_HOME with the gateway for CLI use over ssh
-  services.hermes-agent.addToSystemPackages = true;
-  users.users.chuu.extraGroups = ["hermes"];
+  # 32G swapfile already on the NVMe (was enabled manually before)
+  swapDevices = [{
+    device = "/mnt/at-1/swapfile";
+  }];
 }

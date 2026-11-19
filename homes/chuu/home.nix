@@ -289,7 +289,7 @@ in {
     };
   };
 
-  programs.alacritty = {
+  programs.kitty = {
     enable = true;
   };
 
@@ -333,8 +333,8 @@ in {
         };
       };
 
-      # Use alacritty as default terminal
-      terminal = "alacritty";
+      # Use kitty as default terminal
+      terminal = "kitty";
       modifier = "Mod4";
       startup = [
         {command = "exec discord --start-minimized";}
