@@ -185,8 +185,11 @@
     };
     backend = {
       mode = "dashboard";
-      waitFor = "interface";
-      interfaceName = "tailscale0";
+      # Bind by the tailnet name: the auth gate refuses requests whose Host
+      # header doesn't match the bind address, and funnel forwards the public
+      # name — so the name is what we must bind to.
+      host = "hennes.tail241b81.ts.net";
+      waitFor = "hostname";
       sessionTokenFile = config.sops.secrets."hermes-session-token".path;
     };
     hermesHomeFiles."SOUL.md" = ''
@@ -249,13 +252,13 @@
         "Familie" = [
           {
             "Papierkram" = {
-              href = "http://192.168.178.95:28981";
+              href = "https://hennes.tail241b81.ts.net:10000";
               description = "Dokumente scannen und suchen";
             };
           }
           {
             "Hermes Chat" = {
-              href = "http://100.86.206.111:9119";
+              href = "https://hennes.tail241b81.ts.net:8443";
               description = "Mit dem Server chatten";
             };
           }

@@ -38,14 +38,20 @@
   };
 
   systemd.services.pocket-id-tailscale-serve = {
-    description = "Expose Pocket-ID on the tailnet name with TLS";
+    description = "Expose Pocket-ID, Hermes and Paperless publicly via funnel";
     wantedBy = ["multi-user.target"];
-    after = ["pocket-id.service" "tailscaled.service"];
+    after = ["pocket-id.service" "hermes-backend.service" "paperless-web.service" "tailscaled.service"];
     wants = ["pocket-id.service"];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${pkgs.tailscale}/bin/tailscale serve --bg http://127.0.0.1:1411";
+      # funnel ports are fixed: 443, 8443, 10000
+      ExecStart = pkgs.writeShellScript "public-funnel" ''
+        ${pkgs.tailscale}/bin/tailscale serve reset
+        ${pkgs.tailscale}/bin/tailscale funnel --bg http://127.0.0.1:1411
+        ${pkgs.tailscale}/bin/tailscale funnel --bg --https=8443 http://100.86.206.111:9119
+        ${pkgs.tailscale}/bin/tailscale funnel --bg --https=10000 http://127.0.0.1:28981
+      '';
     };
   };
 }
