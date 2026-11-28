@@ -144,6 +144,7 @@
     secrets."hermes-session-token" = {
       sopsFile = ../../secrets/hennes.yaml;
       key = "hermes-session-token";
+      owner = "hermes";
     };
     secrets."paperless-admin-password" = {
       sopsFile = ../../secrets/hennes.yaml;
