@@ -74,7 +74,40 @@
     vim
     evil-helix
     git
+
+    # Liquid Glass shell extension (not in nixpkgs yet; repo ships the built JS)
+    (pkgs.stdenv.mkDerivation {
+      pname = "gnome-shell-extension-liquid-glass";
+      version = "0-unstable-2026-11-28";
+      src = pkgs.fetchFromGitHub {
+        owner = "ryohsuke1231";
+        repo = "liquid-glass";
+        rev = "9ec82ed088104ef8d2a3a2a5d9101272a68e84b1";
+        hash = "sha256-77YTP645GPemXJ3JafHL+JzIGgZQ9jwsG0S+tTs2px0=";
+      };
+      installPhase = ''
+        mkdir -p $out/share/gnome-shell/extensions
+        cp -r liquid-glass@thinkingcoding1231.gmail.com $out/share/gnome-shell/extensions/
+      '';
+    })
   ];
+
+  # No idle suspend (GNOME suspends after 15 min by default) and enable
+  # Liquid Glass for dmb.
+  programs.dconf.profiles.dmb = {
+    databases = [{
+      settings = {
+        "org/gnome/settings-daemon/plugins/power" = {
+          sleep-inactive-ac-type = "nothing";
+          sleep-inactive-battery-type = "nothing";
+        };
+        "org/gnome/shell" = {
+          disable-user-extensions = false;
+          enabled-extensions = ["liquid-glass@thinkingcoding1231.gmail.com"];
+        };
+      };
+    }];
+  };
 
   nixpkgs.config.allowUnfree = true;
 
