@@ -152,6 +152,10 @@
       key = "paperless-admin-password";
       owner = "paperless";
     };
+    secrets."paperless-oidc" = {
+      sopsFile = ../../secrets/paperless-oidc.env;
+      format = "dotenv";
+    };
   };
 
   # ── Paperless-ngx: document archive for dmb ──
@@ -162,6 +166,8 @@
     passwordFile = config.sops.secrets."paperless-admin-password".path;
     # Serve to LAN + tailnet (fleet runs no firewall)
     address = "0.0.0.0";
+    # Pocket-ID SSO (passkey login), secrets kept out of the store
+    environmentFile = config.sops.secrets."paperless-oidc".path;
     settings = {
       PAPERLESS_ADMIN_USER = "dmb";
       PAPERLESS_OCR_LANGUAGE = "deu+eng";
