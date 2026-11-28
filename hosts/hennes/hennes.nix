@@ -125,12 +125,12 @@
   fileSystems."/mnt/disk1" = {
     device = "/dev/disk/by-uuid/B6E2D379E2D33BF5";
     fsType = "ntfs3";
-    options = ["ro" "nofail" "dmask=022" "fmask=022"];
+    options = ["ro" "nofail" "x-systemd.automount" "dmask=022" "fmask=022"];
   };
   fileSystems."/mnt/disk2" = {
     device = "/dev/disk/by-uuid/CAA6-8531";
     fsType = "exfat";
-    options = ["ro" "nofail" "dmask=022" "fmask=022"];
+    options = ["ro" "nofail" "x-systemd.automount" "dmask=022" "fmask=022"];
   };
 
   # Read-only network share for the HDDs (guest-readable on the home LAN)
@@ -189,23 +189,52 @@
       sopsFile = ../../secrets/paperless-oidc.env;
       format = "dotenv";
     };
+    secrets."nextcloud-admin-password" = {
+      sopsFile = ../../secrets/hennes.yaml;
+      key = "nextcloud-admin-password";
+    };
+    secrets."nextcloud-secret" = {
+      sopsFile = ../../secrets/hennes.yaml;
+      key = "nextcloud-secret";
+    };
   };
 
   # ── Paperless-ngx: document archive for dmb ──
-  # Data stays on the root disk for now; move dataDir to the NAS pool once
-  # the two HDDs are installed (hosts/hennes/nas.nix, TODO).
+  # Data stays on the root disk; documents never leave the machine.
+  # Served at /paperless via the funnel (subpath = official option).
   services.paperless = {
     enable = true;
     passwordFile = config.sops.secrets."paperless-admin-password".path;
-    # Serve to LAN + tailnet (fleet runs no firewall)
-    address = "0.0.0.0";
+    address = "127.0.0.1";
     # Pocket-ID SSO (passkey login), secrets kept out of the store
     environmentFile = config.sops.secrets."paperless-oidc".path;
     settings = {
       PAPERLESS_ADMIN_USER = "dmb";
       PAPERLESS_OCR_LANGUAGE = "deu+eng";
+      PAPERLESS_FORCE_SCRIPT_NAME = "/paperless";
+      PAPERLESS_STATIC_URL = "/paperless/static/";
     };
   };
+
+  # ── Nextcloud: dad's files/photos, OIDC later ──
+  services.nextcloud = {
+    enable = true;
+    package = pkgs.nextcloud34;
+    hostName = "hennes.tail241b81.ts.net";
+    database.createLocally = true;
+    configureRedis = true;
+    settings = {
+      default_phone_region = "DE";
+      overwriteprotocol = "https";
+      overwrite.cli.url = "https://hennes.tail241b81.ts.net:10000";
+    };
+  };
+  services.nextcloud.config.dbtype = "pgsql";
+  services.nextcloud.config.adminpassFile = config.sops.secrets."nextcloud-admin-password".path;
+  # private listener only; the funnel is the public door
+  services.nginx.virtualHosts."hennes.tail241b81.ts.net".listen = [
+    {addr = "127.0.0.1"; port = 8081;}
+  ];
 
   # ── Hermes agent: browser dashboard for dmb over tailscale ──
   services.hermes-agent = {

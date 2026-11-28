@@ -24,17 +24,34 @@
         items:
           - name: "Papierkram"
             subtitle: "Dokumente scannen und suchen"
-            url: "https://hennes.tail241b81.ts.net:10000"
+            url: "https://hennes.tail241b81.ts.net/paperless"
           - name: "Hermes"
             subtitle: "Mit dem Server chatten"
             url: "https://hennes.tail241b81.ts.net:8443"
-          - name: "Mein Konto"
-            subtitle: "Passkey verwalten"
-            url: "https://hennes.tail241b81.ts.net"
+          - name: "Wolke"
+            subtitle: "Dateien und Fotos"
+            url: "https://hennes.tail241b81.ts.net:10000"
   '';
 in {
   services.nginx = {
     enable = true;
+    recommendedProxySettings = true;
+    recommendedGzipSettings = true;
+    recommendedTlsSettings = true;
+
+    # the public funnel entry: pocket-id at /, paperless at /paperless
+    virtualHosts."funnel" = {
+      listen = [{addr = "127.0.0.1"; port = 8082;}];
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:1411";
+        proxyWebsockets = true;
+      };
+      locations."/paperless" = {
+        proxyPass = "http://127.0.0.1:28981";
+        proxyWebsockets = true;
+      };
+    };
+
     virtualHosts.portal = {
       listen = [{addr = "0.0.0.0"; port = 8080;}];
       root = pkgs.runCommand "hennes-portal" {} ''
