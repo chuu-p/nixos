@@ -228,5 +228,47 @@
     }
   ];
 
+  # ── Portal: dad's start page — one tile per app ──
+  services.homepage-dashboard = {
+    enable = true;
+    listenPort = 8080;
+    # homepage v2 checks the Host header strictly — list every way in
+    allowedHosts = "localhost:8080,127.0.0.1:8080,192.168.178.95:8080,100.86.206.111:8080,hennes.tail241b81.ts.net:8080";
+    settings = {
+      title = "Hennes";
+      theme = "dark";
+      color = "slate";
+      headerStyle = "clean";
+      layout."Familie" = {
+        style = "row";
+        columns = 3;
+      };
+    };
+    services = [
+      {
+        "Familie" = [
+          {
+            "Papierkram" = {
+              href = "http://192.168.178.95:28981";
+              description = "Dokumente scannen und suchen";
+            };
+          }
+          {
+            "Hermes Chat" = {
+              href = "http://100.86.206.111:9119";
+              description = "Mit dem Server chatten";
+            };
+          }
+          {
+            "Mein Konto" = {
+              href = "https://hennes.tail241b81.ts.net";
+              description = "Passkey verwalten";
+            };
+          }
+        ];
+      }
+    ];
+  };
+
   system.stateVersion = "25.05";
 }
