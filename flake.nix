@@ -132,6 +132,12 @@
           }
         ];
       };
+      hennes = {
+        system = "x86_64-linux";
+        hostname = "hennes";
+        user = "root";
+        modules = [./hosts/hennes/hennes.nix];
+      };
       varrick = {
         system = "x86_64-linux";
         hostname = "varrick";
@@ -140,6 +146,7 @@
         modules = [
           musnix.nixosModules.musnix
           stylix.nixosModules.stylix
+          sops-nix.nixosModules.sops
 
           ./hosts/varrick/varrick.nix
           ./hosts/varrick/varrick-hardware.nix
@@ -273,7 +280,7 @@
             user = "nix-on-droid";
             path =
               deploy-rs.lib.x86_64-linux.activate.custom
-              (import nixpkgs {system = "x86_64-linux";}).runCommand "op9pro" {} "mkdir \$out"
+              ((import nixpkgs {system = "x86_64-linux";}).runCommand "op9pro" {} "mkdir \$out")
               ''
                 nix-on-droid switch --flake github:chuu-p/nixos#op9pro
               '';
@@ -290,7 +297,7 @@
             user = "nix-on-droid";
             path =
               deploy-rs.lib.x86_64-linux.activate.custom
-              (import nixpkgs {system = "x86_64-linux";}).runCommand "astryd" {} "mkdir \$out"
+              ((import nixpkgs {system = "x86_64-linux";}).runCommand "astryd" {} "mkdir \$out")
               ''
                 nix-on-droid switch --flake github:chuu-p/nixos#astryd
               '';

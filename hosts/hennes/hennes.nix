@@ -1,0 +1,188 @@
+# hennes — dmb's old laptop, now the family home server (NAS + paperless + hermes).
+# Managed from the cluster flake; deployed with:
+#   nixos-rebuild switch --flake .#hennes --target-host root@hennes
+{
+  inputs,
+  pkgs,
+  lib,
+  config,
+  ...
+}: {
+  imports = [
+    ../../modules/nix.nix
+    inputs.sops-nix.nixosModules.sops
+    inputs.hermes-agent.nixosModules.default
+    ./hennes-hardware.nix
+  ];
+
+  networking.hostName = "hennes";
+
+  # Boot (from the stock install)
+  boot.loader.systemd-boot.enable = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+
+  networking.networkmanager.enable = true;
+
+  time.timeZone = "Europe/Berlin";
+  i18n.defaultLocale = "de_DE.UTF-8";
+  i18n.extraLocaleSettings = {
+    LC_ADDRESS = "de_DE.UTF-8";
+    LC_IDENTIFICATION = "de_DE.UTF-8";
+    LC_MEASUREMENT = "de_DE.UTF-8";
+    LC_MONETARY = "de_DE.UTF-8";
+    LC_NAME = "de_DE.UTF-8";
+    LC_NUMERIC = "de_DE.UTF-8";
+    LC_PAPER = "de_DE.UTF-8";
+    LC_TELEPHONE = "de_DE.UTF-8";
+    LC_TIME = "de_DE.UTF-8";
+  };
+  console.keyMap = "de";
+
+  # Keep the GNOME desktop — the laptop is also usable directly.
+  services.xserver.enable = true;
+  services.displayManager.gdm.enable = true;
+  services.desktopManager.gnome.enable = true;
+  services.xserver.xkb = {
+    layout = "de";
+    variant = "";
+  };
+  services.displayManager.autoLogin.enable = true;
+  services.displayManager.autoLogin.user = "dmb";
+
+  services.printing.enable = true;
+  services.pulseaudio.enable = false;
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  users.users.dmb = {
+    isNormalUser = true;
+    description = "dmb";
+    extraGroups = ["networkmanager" "wheel"];
+    packages = with pkgs; [kdePackages.kate];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHQHb+VwHnS97Wmu4xpUDlLhzB+Ip11BINatUivsr6+a"
+    ];
+  };
+
+  environment.systemPackages = with pkgs; [
+    vim
+    evil-helix
+    git
+  ];
+
+  nixpkgs.config.allowUnfree = true;
+
+  # Laptop as server: closing the lid must not sleep it.
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchExternalPower = "ignore";
+  };
+
+  services.openssh = {
+    enable = true;
+    settings.PasswordAuthentication = false;
+    settings.PermitRootLogin = "prohibit-password";
+  };
+  users.users.root.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHQHb+VwHnS97Wmu4xpUDlLhzB+Ip11BINatUivsr6+a"
+  ];
+
+  # Fleet standard: no firewall, remote access via tailscale only.
+  networking.firewall.enable = false;
+  services.tailscale = {
+    enable = true;
+    port = 41641;
+    package = pkgs.unstable.tailscale;
+  };
+
+  # ── Secrets: decrypted with the host ssh key ──
+  sops = {
+    age.sshKeyPaths = ["/etc/ssh/ssh_host_ed25519_key"];
+    secrets."hermes-env" = {
+      sopsFile = ../../secrets/hermes.env;
+      format = "dotenv";
+    };
+    secrets."hermes-session-token" = {
+      sopsFile = ../../secrets/hennes.yaml;
+      key = "hermes-session-token";
+    };
+    secrets."paperless-admin-password" = {
+      sopsFile = ../../secrets/hennes.yaml;
+      key = "paperless-admin-password";
+    };
+  };
+
+  # ── Paperless-ngx: document archive for dmb ──
+  # Data stays on the root disk for now; move dataDir to the NAS pool once
+  # the two HDDs are installed (hosts/hennes/nas.nix, TODO).
+  services.paperless = {
+    enable = true;
+    passwordFile = config.sops.secrets."paperless-admin-password".path;
+    settings = {
+      PAPERLESS_ADMIN_USER = "dmb";
+      PAPERLESS_OCR_LANGUAGE = "deu+eng";
+    };
+  };
+
+  # ── Hermes agent: browser dashboard for dmb over tailscale ──
+  services.hermes-agent = {
+    enable = true;
+    addToSystemPackages = true;
+    environmentFiles = [config.sops.secrets."hermes-env".path];
+    settings.model = {
+      provider = "opencode-go";
+      default = "muse-spark-1.3-contributor";
+    };
+    backend = {
+      mode = "dashboard";
+      waitFor = "interface";
+      interfaceName = "tailscale0";
+      sessionTokenFile = config.sops.secrets."hermes-session-token".path;
+    };
+    hermesHomeFiles."SOUL.md" = ''
+      You are Hermes, the agent of hennes — a laptop running NixOS that serves
+      as the family server (NAS + paperless) of dmb.
+
+      dmb is not technical. Answer in simple German, in short sentences.
+
+      Your jobs:
+      - Keep the server services healthy (paperless, samba, tailscale).
+      - When dmb asks you to update or rebuild the server, do it:
+          sudo nixos-rebuild switch --flake /etc/nixos#hennes
+        and explain the result in plain words.
+      - Sudo is allowed ONLY for nixos-rebuild and systemctl. Nothing else.
+      - Never delete files on the storage drives. Paperless documents are
+        private: never read them out or send them anywhere unless dmb asks.
+    '';
+  };
+
+  # Agent-managed machine: relax the module sandbox so sudo/nixos-rebuild work.
+  systemd.services."hermes-agent".serviceConfig = {
+    NoNewPrivileges = lib.mkForce false;
+    ProtectSystem = lib.mkForce "off";
+  };
+  systemd.services."hermes-backend".serviceConfig = {
+    NoNewPrivileges = lib.mkForce false;
+    ProtectSystem = lib.mkForce "off";
+  };
+
+  # Sudo for the agent. nixos-rebuild is root-equivalent (flake code runs as
+  # root) — accepted risk; hennes runs no other sensitive services.
+  security.sudo.extraRules = [
+    {
+      users = ["hermes"];
+      commands = [
+        {command = "/run/current-system/sw/bin/nixos-rebuild"; options = ["NOPASSWD"];}
+        {command = "/run/current-system/sw/bin/systemctl"; options = ["NOPASSWD"];}
+      ];
+    }
+  ];
+
+  system.stateVersion = "25.05";
+}
