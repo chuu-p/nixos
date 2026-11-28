@@ -13,6 +13,7 @@
     inputs.sops-nix.nixosModules.sops
     inputs.hermes-agent.nixosModules.default
     ./hennes-hardware.nix
+    ./sso.nix
   ];
 
   networking.hostName = "hennes";
