@@ -119,6 +119,38 @@
     HandleLidSwitchExternalPower = "ignore";
   };
 
+  # ── dmb's external HDDs — SENSITIVE DATA, NO BACKUPS ──
+  # Mounted READ-ONLY until chuu has verified the data; never reformat.
+  boot.supportedFilesystems = ["ntfs" "exfat"];
+  fileSystems."/mnt/disk1" = {
+    device = "/dev/disk/by-uuid/B6E2D379E2D33BF5";
+    fsType = "ntfs3";
+    options = ["ro" "nofail" "dmask=022" "fmask=022"];
+  };
+  fileSystems."/mnt/disk2" = {
+    device = "/dev/disk/by-uuid/CAA6-8531";
+    fsType = "exfat";
+    options = ["ro" "nofail" "dmask=022" "fmask=022"];
+  };
+
+  # Read-only network share for the HDDs (guest-readable on the home LAN)
+  services.samba = {
+    enable = true;
+    openFirewall = true;
+    settings = {
+      global = {
+        "server min protocol" = "SMB2";
+        "map to guest" = "Bad User";
+      };
+      daten = {
+        path = "/mnt";
+        "read only" = "yes";
+        "guest ok" = "yes";
+        "browseable" = "yes";
+      };
+    };
+  };
+
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = false;
