@@ -148,6 +148,7 @@
     secrets."paperless-admin-password" = {
       sopsFile = ../../secrets/hennes.yaml;
       key = "paperless-admin-password";
+      owner = "paperless";
     };
   };
 
@@ -160,6 +161,8 @@
     settings = {
       PAPERLESS_ADMIN_USER = "dmb";
       PAPERLESS_OCR_LANGUAGE = "deu+eng";
+      # Serve to LAN + tailnet (fleet runs no firewall)
+      PAPERLESS_BIND_ADDR = "0.0.0.0";
     };
   };
 
