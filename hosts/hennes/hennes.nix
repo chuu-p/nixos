@@ -158,11 +158,11 @@
   services.paperless = {
     enable = true;
     passwordFile = config.sops.secrets."paperless-admin-password".path;
+    # Serve to LAN + tailnet (fleet runs no firewall)
+    address = "0.0.0.0";
     settings = {
       PAPERLESS_ADMIN_USER = "dmb";
       PAPERLESS_OCR_LANGUAGE = "deu+eng";
-      # Serve to LAN + tailnet (fleet runs no firewall)
-      PAPERLESS_BIND_ADDR = "0.0.0.0";
     };
   };
 
