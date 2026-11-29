@@ -239,6 +239,8 @@
       # the funnel proxy is localhost — trust its X-Forwarded-For so
       # bruteforce throttling sees real client IPs
       trusted_proxies = ["127.0.0.1" "::1"];
+      # pocket-id runs on a tailnet IP — allow the server-side OIDC calls
+      allow_local_remote_servers = true;
     };
   };
   services.nextcloud.config.dbtype = "pgsql";
