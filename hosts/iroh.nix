@@ -164,6 +164,7 @@
   users.groups.pumpkin = {};
   systemd.tmpfiles.rules = [
     "d /mnt/at-1/minecraft 0750 pumpkin pumpkin -"
+    "d /mnt/at-1/silverbullet 0750 silverbullet silverbullet -"
   ];
   systemd.services.pumpkin = {
     after = ["mnt-at\\x2d1.mount"];
@@ -174,6 +175,29 @@
       Group = "pumpkin";
       ReadWritePaths = ["/mnt/at-1/minecraft"];
     };
+  };
+
+  # ── Silverbullet: markdown PKM web app ──
+  # HTTPS via tailscale serve (https://iroh.tail241b81.ts.net); localhost-only
+  services.silverbullet = {
+    enable = true;
+    listenAddress = "127.0.0.1";
+    spaceDir = "/mnt/at-1/silverbullet";
+  };
+  systemd.services.silverbullet-serve = {
+    after = ["tailscaled.service" "silverbullet.service"];
+    wants = ["tailscaled.service"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.unstable.tailscale}/bin/tailscale serve --bg http://127.0.0.1:3000";
+    };
+  };
+
+  systemd.services.silverbullet = {
+    after = ["mnt-at\\x2d1.mount"];
+    requires = ["mnt-at\\x2d1.mount"];
   };
 
   # 32G swapfile already on the NVMe (was enabled manually before)

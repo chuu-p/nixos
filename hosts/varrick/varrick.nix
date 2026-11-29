@@ -265,9 +265,7 @@
     };
   };
 
-  systemd.sleep.extraConfig = ''
-    HibernateDelaySec=30min
-  '';
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "30min";
 
   services.syncthing = {
     enable = true;
