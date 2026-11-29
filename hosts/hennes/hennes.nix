@@ -120,20 +120,22 @@
   };
 
   # ── dmb's external HDDs — SENSITIVE DATA, NO BACKUPS ──
-  # Mounted READ-ONLY until chuu has verified the data; never reformat.
+  # Read-write NAS drives; Samba adds a recycle bin so nothing is lost
+  # instantly. NEVER reformat. Backup for the Elements drive is still missing.
   boot.supportedFilesystems = ["ntfs" "exfat"];
   fileSystems."/mnt/disk1" = {
     device = "/dev/disk/by-uuid/B6E2D379E2D33BF5";
     fsType = "ntfs3";
-    options = ["ro" "nofail" "x-systemd.automount" "dmask=022" "fmask=022"];
+    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "dmask=022" "fmask=022"];
   };
   fileSystems."/mnt/disk2" = {
     device = "/dev/disk/by-uuid/CAA6-8531";
     fsType = "exfat";
-    options = ["ro" "nofail" "x-systemd.automount" "dmask=022" "fmask=022"];
+    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "dmask=022" "fmask=022"];
   };
 
-  # Read-only network share for the HDDs (guest-readable on the home LAN)
+  # Network share for the HDDs (guest on the home LAN, writes as dmb,
+  # deletions go to a hidden recycle dir instead of being destroyed)
   services.samba = {
     enable = true;
     openFirewall = true;
@@ -144,9 +146,16 @@
       };
       daten = {
         path = "/mnt";
-        "read only" = "yes";
+        "read only" = "no";
         "guest ok" = "yes";
+        "force user" = "dmb";
+        "force group" = "users";
         "browseable" = "yes";
+        "vfs objects" = "recycle";
+        "recycle:repository" = ".papierkorb/%U";
+        "recycle:keeptree" = "yes";
+        "recycle:versions" = "yes";
+        "recycle:exclude" = "*.tmp|*.~*";
       };
     };
   };
