@@ -236,6 +236,9 @@
       default_phone_region = "DE";
       overwriteprotocol = "https";
       "overwrite.cli.url" = "https://hennes.tail241b81.ts.net:10000";
+      # the funnel proxy is localhost — trust its X-Forwarded-For so
+      # bruteforce throttling sees real client IPs
+      trusted_proxies = ["127.0.0.1" "::1"];
     };
   };
   services.nextcloud.config.dbtype = "pgsql";
