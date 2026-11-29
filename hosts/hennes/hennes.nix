@@ -126,12 +126,12 @@
   fileSystems."/mnt/disk1" = {
     device = "/dev/disk/by-uuid/B6E2D379E2D33BF5";
     fsType = "ntfs3";
-    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "dmask=022" "fmask=022"];
+    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "umask=007"];
   };
   fileSystems."/mnt/disk2" = {
     device = "/dev/disk/by-uuid/CAA6-8531";
     fsType = "exfat";
-    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "dmask=022" "fmask=022"];
+    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "umask=007"];
   };
 
   # Network share for the HDDs (guest on the home LAN, writes as dmb,
@@ -240,6 +240,8 @@
   };
   services.nextcloud.config.dbtype = "pgsql";
   services.nextcloud.config.adminpassFile = config.sops.secrets."nextcloud-admin-password".path;
+  # nextcloud reads/writes the HDD shares (umask=007: group-writable)
+  users.users.nextcloud.extraGroups = ["users"];
   # private listener only; the funnel is the public door
   services.nginx.virtualHosts."hennes.tail241b81.ts.net".listen = [
     {addr = "127.0.0.1"; port = 8081;}
