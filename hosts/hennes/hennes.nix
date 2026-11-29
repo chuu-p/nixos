@@ -235,7 +235,7 @@
     settings = {
       default_phone_region = "DE";
       overwriteprotocol = "https";
-      overwrite.cli.url = "https://hennes.tail241b81.ts.net:10000";
+      "overwrite.cli.url" = "https://hennes.tail241b81.ts.net:10000";
     };
   };
   services.nextcloud.config.dbtype = "pgsql";
