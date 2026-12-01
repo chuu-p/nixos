@@ -6,7 +6,26 @@
   nixos-hardware,
   nixos-raspberrypi,
   ...
-}: {
+}: let
+  # HACS (plugin manager), packaged from the official release zip.
+  hacs = pkgs.buildHomeAssistantComponent {
+    owner = "hacs";
+    domain = "hacs";
+    version = "2.0.5";
+    src = pkgs.fetchzip {
+      url = "https://github.com/hacs/integration/releases/download/2.0.5/hacs.zip";
+      stripRoot = false;
+      hash = "sha256-iMomioxH7Iydy+bzJDbZxt6BX31UkCvqhXrxYFQV8Gw=";
+    };
+    dependencies = [pkgs.home-assistant.python3Packages.aiogithubapi];
+    # HACS bundles its dashboard frontend with stray Vite manifest.json files;
+    # delete them so the NixOS module doesn't symlink those dirs as bogus
+    # custom components at service start.
+    postInstall = ''
+      find $out/custom_components/hacs/hacs_frontend -name manifest.json -delete
+    '';
+  };
+in {
   imports = [
     nixos-raspberrypi.lib.inject-overlays
     nixos-raspberrypi.nixosModules.trusted-nix-caches
@@ -196,6 +215,34 @@
   };
 
   systemd.services.silverbullet = {
+    after = ["mnt-at\\x2d1.mount"];
+    requires = ["mnt-at\\x2d1.mount"];
+  };
+
+  # ── Home Assistant ──
+  # State lives on the NVMe; configuration.yaml is HA-managed (cfg.config stays
+  # null) so plugins/UI edits in /mnt/at-1/hass work without rebuilds.
+  # `stream` is needed to turn the cameras' RTSP into HLS live view.
+  services.home-assistant = {
+    enable = true;
+    configDir = "/mnt/at-1/hass";
+    extraComponents = ["stream" "go2rtc"];
+    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
+    # otherwise log ModuleNotFoundError at startup
+    extraPackages = python3Packages: [
+      python3Packages.aiodhcpwatcher
+      python3Packages.aiodiscover
+      python3Packages.aiousbwatcher
+      python3Packages.async-upnp-client
+      python3Packages.ifaddr
+      python3Packages.serialx
+    ];
+    customComponents = [
+      hacs
+    ];
+  };
+
+  systemd.services.home-assistant = {
     after = ["mnt-at\\x2d1.mount"];
     requires = ["mnt-at\\x2d1.mount"];
   };
