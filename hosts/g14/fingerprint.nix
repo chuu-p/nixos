@@ -1,5 +1,4 @@
 {
-  config,
   pkgs,
   lib,
   ...
@@ -15,16 +14,12 @@
   # Fingerprint prompts for polkit (this is what powers KeePassXC Quick Unlock).
   # "sufficient" — the password prompt stays as fallback.
   security.pam.services.polkit-1.fprintAuth = true;
-  # login prompt via greetd/tuigreet
+  # greeter: fingerprint-first — tuigreet relays the fprintd prompt BEFORE the
+  # password field, so a touch logs you in directly (fallback: password).
   security.pam.services.greetd.fprintAuth = true;
-  # hyprlock does fingerprint auth natively over fprintd dbus; PAM is only
-  # needed for the typed-password fallback
-  security.pam.services.hyprlock = {};
-
-  # tuigreet only calls PAM when Enter is pressed, so fingerprint must come
-  # AFTER the password rule — otherwise typing a password first waits out the
-  # fingerprint prompt (~30 s). The KDE polkit agent handles fingerprint
-  # prompts natively and keeps the default (fingerprint-first) order.
-  security.pam.services.greetd.rules.auth.fprintd.order =
-    config.security.pam.services.greetd.rules.auth.unix.order + 10;
+  # hyprlock does fingerprint auth natively over fprintd dbus; fprintAuth must
+  # be off here or PAM fights hyprlock for the sensor and password gets slow
+  security.pam.services.hyprlock = {
+    fprintAuth = false;
+  };
 }
