@@ -70,6 +70,8 @@ in {
   ];
 
   programs.swaylock.enable = true;
+  # native fingerprint touch-unlock via fprintd dbus (swaylock can't do that)
+  programs.hyprlock.enable = true;
   services.swayidle.enable = true;
 
   programs.nvchad = {

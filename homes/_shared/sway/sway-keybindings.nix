@@ -69,7 +69,7 @@ mod: {
   "XF86AudioMute" = "exec pactl set-sink-volume @DEFAULT_SINK@ 0%";
   "XF86AudioMicMute" = "exec pactl set-source-mute @DEFAULT_SOURCE@ toggle";
 
-  "${mod}+o" = "exec swaylock";
+  "${mod}+o" = "exec hyprlock";
   "${mod}+XF86AudioRaiseVolume" = "exec pavucontrol";
   "${mod}+XF86AudioLowerVolume" = "exec sh -c '/home/chuu/git/nixos/PATH/gsudo systemctl suspend'";
   "${mod}+Shift+XF86AudioLowerVolume" = "exec sh -c '/home/chuu/git/nixos/PATH/gsudo systemctl hibernate'";
