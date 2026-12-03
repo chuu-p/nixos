@@ -333,6 +333,7 @@ in {
       # raw random string, used via Grafana's $__file{} file-provider
       format = "binary";
       sopsFile = ../secrets/grafana-key.env;
+      owner = "grafana";
     };
   };
   services.prometheus = {
