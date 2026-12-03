@@ -39,6 +39,9 @@ in {
 
   networking.hostName = "iroh";
 
+  # dix >= 3.0 for nh's remote diffing during deploys
+  environment.systemPackages = [pkgs.unstable.dix];
+
   # Use nixos-raspberrypi vendor kernel (prebuilt on cachix), not nixos-hardware's nixpkgs linux-rpi
   boot.kernelPackages = pkgs.linuxPackages_rpi5;
   # RPi kernels have no tpm-crb; NixOS 26.05 enables initrd TPM2 by default
@@ -197,20 +200,22 @@ in {
   };
 
   # ── Silverbullet: markdown PKM web app ──
-  # HTTPS via tailscale serve (https://iroh.tail241b81.ts.net); localhost-only
+  # Public HTTPS via tailscale funnel (https://iroh.tail241b81.ts.net); localhost-only.
+  # Basic auth via SB_USER in /etc/silverbullet.env (hand-managed, survives reboots).
   services.silverbullet = {
     enable = true;
     listenAddress = "127.0.0.1";
     spaceDir = "/mnt/at-1/silverbullet";
+    envFile = "/etc/silverbullet.env";
   };
-  systemd.services.silverbullet-serve = {
+  systemd.services.silverbullet-funnel = {
     after = ["tailscaled.service" "silverbullet.service"];
     wants = ["tailscaled.service"];
     wantedBy = ["multi-user.target"];
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
-      ExecStart = "${pkgs.unstable.tailscale}/bin/tailscale serve --bg http://127.0.0.1:3000";
+      ExecStart = "${pkgs.unstable.tailscale}/bin/tailscale funnel --bg http://127.0.0.1:3000";
     };
   };
 
@@ -245,6 +250,14 @@ in {
   systemd.services.home-assistant = {
     after = ["mnt-at\\x2d1.mount"];
     requires = ["mnt-at\\x2d1.mount"];
+  };
+
+  # ── go2rtc: restream server Home Assistant expects on localhost:11984.
+  # Enables WebRTC live view + snapshot provider for the camera entities;
+  # HA registers each camera's stream source into it automatically.
+  services.go2rtc = {
+    enable = true;
+    settings.api.listen = "127.0.0.1:11984";
   };
 
   # 32G swapfile already on the NVMe (was enabled manually before)
