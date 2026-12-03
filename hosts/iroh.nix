@@ -369,7 +369,8 @@ in {
     settings = {
       server = {
         http_addr = "0.0.0.0";
-        http_port = 3000;
+        # 3000 is taken by silverbullet (tailscale serve target)
+        http_port = 3001;
         domain = "iroh.fritz.box";
       };
       security.admin_user = "chuu";
