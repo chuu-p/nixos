@@ -7,6 +7,44 @@
   nixos-raspberrypi,
   ...
 }: let
+  # Tapo: Cameras Control + its pinned pytapo, built against the newer HA
+  # from nixpkgs-unstable (tapo_control requires HA >= 2026.9).
+  haPkg = pkgs.unstable.home-assistant;
+  haPy = haPkg.python3Packages;
+  pytapo = haPy.buildPythonPackage {
+    pname = "pytapo";
+    version = "3.4.43";
+    pyproject = true;
+    src = pkgs.fetchFromGitHub {
+      owner = "JurajNyiri";
+      repo = "pytapo";
+      tag = "3.4.43";
+      hash = "sha256-wHPds86DJZNklQksxCVEvc4N77xg+uLTOl+AGC1SnQc=";
+    };
+    build-system = [haPy.setuptools];
+    dependencies = with haPy; [
+      requests
+      urllib3
+      pycryptodome
+      rtp
+      python-kasa
+      aiofiles
+    ];
+    doCheck = false;
+  };
+  tapoControl = pkgs.unstable.buildHomeAssistantComponent {
+    owner = "JurajNyiri";
+    domain = "tapo_control";
+    version = "7.3.13";
+    src = pkgs.fetchFromGitHub {
+      owner = "JurajNyiri";
+      repo = "HomeAssistant-Tapo-Control";
+      tag = "7.3.13";
+      hash = "sha256-tW82aQHuUYwdNVcZimwrnDOHKUod0FbnPZtbAGo/rPU=";
+    };
+    dependencies = [pytapo haPy.python-kasa];
+    # ignoreVersionRequirement = ["pytapo"];  # only if the ==3.4.43 pin check fights us
+  };
   # HACS (plugin manager), packaged from the official release zip.
   hacs = pkgs.buildHomeAssistantComponent {
     owner = "hacs";
@@ -33,7 +71,7 @@ in {
     nixos-hardware.nixosModules.raspberry-pi-5
     # Pumpkin module (Rust Minecraft server) — not in the locked nixpkgs yet
     "${inputs.nixpkgs-unstable}/nixos/modules/services/games/pumpkin.nix"
-    # inputs.sops-nix.nixosModules.sops
+    inputs.sops-nix.nixosModules.sops
     # inputs.hermes-agent.nixosModules.default
   ];
 
@@ -187,6 +225,7 @@ in {
   systemd.tmpfiles.rules = [
     "d /mnt/at-1/minecraft 0750 pumpkin pumpkin -"
     "d /mnt/at-1/silverbullet 0750 silverbullet silverbullet -"
+    "d /mnt/at-1/grafana 0750 grafana grafana -"
   ];
   systemd.services.pumpkin = {
     after = ["mnt-at\\x2d1.mount"];
@@ -224,14 +263,36 @@ in {
     requires = ["mnt-at\\x2d1.mount"];
   };
 
+  # ── sops secrets ──
+  sops = {
+    secrets."tapo-cloud" = {
+      # TP-Link cloud email + password for tapo_control (dotenv format)
+      format = "dotenv";
+      sopsFile = ../secrets/tapo.env;
+    };
+  };
+
   # ── Home Assistant ──
   # State lives on the NVMe; configuration.yaml is HA-managed (cfg.config stays
   # null) so plugins/UI edits in /mnt/at-1/hass work without rebuilds.
   # `stream` is needed to turn the cameras' RTSP into HLS live view.
   services.home-assistant = {
     enable = true;
+    # tapo_control requires HA >= 2026.9; nixpkgs-unstable has 2026.11
+    package = haPkg.overrideAttrs (oldAttrs: {doInstallCheck = false;});
     configDir = "/mnt/at-1/hass";
-    extraComponents = ["stream" "go2rtc"];
+    # `stream` turns the cameras' RTSP into HLS live view. go2rtc is NOT used:
+    # its ffmpeg-based producers fail in the NixOS service context, and every
+    # still-image poll re-triggering them destabilised HA's own HLS streams.
+    extraComponents = [
+      "stream"
+      # HA 2026.11 default_config hard-requires the go2rtc component; it must
+      # be importable even though the external go2rtc server is disabled
+      "go2rtc"
+      # tapo_control dependencies
+      "onvif"
+      "media_source"
+    ];
     # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
     # otherwise log ModuleNotFoundError at startup
     extraPackages = python3Packages: [
@@ -244,22 +305,103 @@ in {
     ];
     customComponents = [
       hacs
+      tapoControl
     ];
   };
 
   systemd.services.home-assistant = {
-    after = ["mnt-at\\x2d1.mount" "go2rtc.service"];
+    after = ["mnt-at\\x2d1.mount"];
     requires = ["mnt-at\\x2d1.mount"];
-    # go2rtc must be listening before HA's integration connects at boot
-    wants = ["go2rtc.service"];
   };
 
-  # ── go2rtc: restream server Home Assistant expects on localhost:11984.
-  # Enables WebRTC live view + snapshot provider for the camera entities;
-  # HA registers each camera's stream source into it automatically.
-  services.go2rtc = {
+  # ── go2rtc: NOT used for streaming. Its ffmpeg exec producers fail with
+  # EPERM in the NixOS service context, which repeatedly killed the healthy
+  # HLS streams whenever a still image was polled. Disabled; HA's built-in
+  # stream component (HLS, direct RTSP) serves live video instead.
+  # services.go2rtc.enable = false;
+
+  # ── Monitoring: Prometheus + Grafana ──
+  # Scrapes node_exporter on all cluster hosts; TSDB and Grafana state live on
+  # the NVMe. Dashboards are provisioned from ./grafana-dashboards.
+  sops = {
+    secrets."grafana-admin" = {
+      # dotenv: GRAFANA_ADMIN_PASSWORD=...
+      format = "dotenv";
+      sopsFile = ../secrets/grafana-admin.env;
+    };
+    secrets."grafana-key" = {
+      # raw random string, used via Grafana's $__file{} file-provider
+      format = "binary";
+      sopsFile = ../secrets/grafana-key.env;
+    };
+  };
+  services.prometheus = {
     enable = true;
-    settings.api.listen = "127.0.0.1:11984";
+    port = 9090;
+    retentionTime = "90d";
+    extraFlags = ["--storage.tsdb.retention.size=20GB"];
+    globalConfig.scrape_interval = "15s";
+    scrapeConfigs = [
+      {
+        job_name = "node";
+        static_configs = [
+          {
+            targets = [
+              "localhost:9100" # iroh
+              "jinora.fritz.box:9100"
+              "opal.fritz.box:9100"
+              "toph.fritz.box:9100"
+            ];
+          }
+        ];
+      }
+    ];
+  };
+  systemd.services.prometheus = {
+    after = ["mnt-at\\x2d1.mount"];
+    requires = ["mnt-at\\x2d1.mount"];
+  };
+
+  services.grafana = {
+    enable = true;
+    dataDir = "/mnt/at-1/grafana";
+    settings = {
+      server = {
+        http_addr = "0.0.0.0";
+        http_port = 3000;
+        domain = "iroh.fritz.box";
+      };
+      security.admin_user = "chuu";
+      # file-providers: values resolved by Grafana at runtime from sops secrets
+      security.secret_key = "$__file{/run/secrets/grafana-key}";
+      "auth.anonymous".enabled = false;
+      analytics.reporting_enabled = false;
+    };
+    provision = {
+      datasources.settings.datasources = [
+        {
+          name = "prometheus";
+          type = "prometheus";
+          uid = "prometheus";
+          access = "proxy";
+          url = "http://127.0.0.1:9090";
+          isDefault = true;
+        }
+      ];
+      dashboards.settings.providers = [
+        {
+          name = "default";
+          type = "file";
+          options.path = "${./grafana-dashboards}";
+        }
+      ];
+    };
+  };
+  systemd.services.grafana = {
+    after = ["mnt-at\\x2d1.mount"];
+    requires = ["mnt-at\\x2d1.mount"];
+    # GF_SECURITY_ADMIN_PASSWORD, set on first start (fresh data dir)
+    serviceConfig.EnvironmentFile = config.sops.secrets."grafana-admin".path;
   };
 
   # 32G swapfile already on the NVMe (was enabled manually before)

@@ -13,6 +13,17 @@
 
   networking.firewall.enable = false;
 
+  # Prometheus node exporter: machine metrics (CPU, RAM, disk, temperature)
+  # scraped by the central monitoring stack on iroh
+  services.prometheus.exporters.node = {
+    enable = true;
+    port = 9100;
+    enabledCollectors = [
+      "systemd" # unit states, e.g. home-assistant/pumpkin/gitea
+      "thermal_zone" # Pi SoC temperature
+    ];
+  };
+
   # boot.supportedFilesystems = ["nfs"];
 
   boot.loader.grub.enable = false;
