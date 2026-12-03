@@ -81,7 +81,22 @@ in {
       input-field.fade_on_empty = false;
     };
   };
-  services.swayidle.enable = true;
+
+  # idle: lock after 10 min, sleep after 20 min (suspend-then-hibernate on
+  # battery: hibernate after the 30 min HibernateDelaySec set in g14.nix).
+  # before-sleep locks before ANY suspend incl. lid close; swayidle delays
+  # sleep by logind's inhibit window (~5 s), which hyprlock always beats.
+  services.swayidle = {
+    enable = true;
+    timeouts = [
+      { timeout = 600; command = "pidof hyprlock || hyprlock"; }
+      {
+        timeout = 1200;
+        command = "if [ $(cat /sys/class/power_supply/AC0/online) = 1 ]; then systemctl suspend; else systemctl suspend-then-hibernate; fi";
+      }
+    ];
+    events.before-sleep = "pidof hyprlock || hyprlock";
+  };
 
   programs.nvchad = {
     enable = true;

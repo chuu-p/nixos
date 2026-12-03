@@ -234,7 +234,8 @@
     flatpak.enable = true;
     logind.settings = {
       Login = {
-        HandleLidSwitch = "suspend";
+        # battery: suspend now, hibernate after HibernateDelaySec (30 min)
+        HandleLidSwitch = "suspend-then-hibernate";
         HandleLidSwitchExternalPower = "ignore";
         HandlePowerKey = "ignore";
       };
