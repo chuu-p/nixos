@@ -17,6 +17,7 @@
     ../../modules/nixpkgs.nix
     ../../modules/stylix.nix
     ../../modules/sops.nix
+    ./fingerprint.nix
   ];
 
     # cachix.pull = [ "chuu-p" ];

@@ -293,6 +293,11 @@ in {
     enable = true;
   };
 
+  # KeePassXC-Browser native-messaging manifest: Firefox is installed at the
+  # NixOS level, so the HM keepassxc module's auto-wiring doesn't reach it.
+  home.file.".mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json".source =
+    "${pkgs.keepassxc}/lib/mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json";
+
   # programs.keepassxc = {
   #   autostart = true;
   #   enable = true;
@@ -338,6 +343,8 @@ in {
       modifier = "Mod4";
       startup = [
         {command = "exec discord --start-minimized";}
+        # polkit agent: required for fingerprint Quick Unlock of KeePassXC (sway has none)
+        {command = "exec ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";}
         {command = "exec keepassxc --minimized";}
         {command = "exec flameshot";}
         {command = "exec mullvad-gui";}
