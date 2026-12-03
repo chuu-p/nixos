@@ -248,8 +248,10 @@ in {
   };
 
   systemd.services.home-assistant = {
-    after = ["mnt-at\\x2d1.mount"];
+    after = ["mnt-at\\x2d1.mount" "go2rtc.service"];
     requires = ["mnt-at\\x2d1.mount"];
+    # go2rtc must be listening before HA's integration connects at boot
+    wants = ["go2rtc.service"];
   };
 
   # ── go2rtc: restream server Home Assistant expects on localhost:11984.
