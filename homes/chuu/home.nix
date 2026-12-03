@@ -86,13 +86,15 @@ in {
   # battery: hibernate after the 30 min HibernateDelaySec set in g14.nix).
   # before-sleep locks before ANY suspend incl. lid close; swayidle delays
   # sleep by logind's inhibit window (~5 s), which hyprlock always beats.
+  # The sleep timeout only acts while the screen is locked — otherwise a
+  # timer that expired while blocked would suspend right after unlocking.
   services.swayidle = {
     enable = true;
     timeouts = [
       { timeout = 600; command = "pidof hyprlock || hyprlock"; }
       {
         timeout = 1200;
-        command = "if [ $(cat /sys/class/power_supply/AC0/online) = 1 ]; then systemctl suspend; else systemctl suspend-then-hibernate; fi";
+        command = "if pidof hyprlock >/dev/null; then if [ $(cat /sys/class/power_supply/AC0/online) = 1 ]; then systemctl suspend; else systemctl suspend-then-hibernate; fi; fi";
       }
     ];
     events.before-sleep = "pidof hyprlock || hyprlock";
