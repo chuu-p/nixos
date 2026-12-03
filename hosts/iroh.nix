@@ -351,7 +351,7 @@ in {
               "localhost:9100" # iroh
               "jinora.fritz.box:9100"
               "opal.fritz.box:9100"
-              "toph.fritz.box:9100"
+              "toph.fritz.box:9002" # toph runs its own exporter/port
             ];
           }
         ];

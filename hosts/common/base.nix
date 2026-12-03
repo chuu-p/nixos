@@ -14,11 +14,12 @@
   networking.firewall.enable = false;
 
   # Prometheus node exporter: machine metrics (CPU, RAM, disk, temperature)
-  # scraped by the central monitoring stack on iroh
+  # scraped by the central monitoring stack on iroh. Hosts that run their own
+  # exporter/port (e.g. toph:9002) override this.
   services.prometheus.exporters.node = {
     enable = true;
-    port = 9100;
-    enabledCollectors = [
+    port = lib.mkDefault 9100;
+    enabledCollectors = lib.mkDefault [
       "systemd" # unit states, e.g. home-assistant/pumpkin/gitea
       "thermal_zone" # Pi SoC temperature
     ];
