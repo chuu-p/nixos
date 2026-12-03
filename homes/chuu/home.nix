@@ -94,7 +94,8 @@ in {
       { timeout = 600; command = "pidof hyprlock || hyprlock"; }
       {
         timeout = 1200;
-        command = "if pidof hyprlock >/dev/null; then if [ $(cat /sys/class/power_supply/AC0/online) = 1 ]; then systemctl suspend; else systemctl suspend-then-hibernate; fi; fi";
+        # auto-sleep only on battery — on AC the machine stays awake
+        command = "if pidof hyprlock >/dev/null && [ $(cat /sys/class/power_supply/AC0/online) != 1 ]; then systemctl suspend-then-hibernate; fi";
       }
     ];
     events.before-sleep = "pidof hyprlock || hyprlock";
