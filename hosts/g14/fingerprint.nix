@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   ...
@@ -18,4 +19,13 @@
   security.pam.services.swaylock.fprintAuth = true;
   # login prompt via greetd/tuigreet
   security.pam.services.greetd.fprintAuth = true;
+
+  # swaylock and tuigreet only call PAM when Enter is pressed, so fingerprint
+  # must come AFTER the password rule — otherwise typing a password first
+  # waits out the fingerprint prompt (~30 s). The KDE polkit agent handles
+  # fingerprint prompts natively and keeps the default (fingerprint-first) order.
+  security.pam.services.swaylock.rules.auth.fprintd.order =
+    config.security.pam.services.swaylock.rules.auth.unix.order + 10;
+  security.pam.services.greetd.rules.auth.fprintd.order =
+    config.security.pam.services.greetd.rules.auth.unix.order + 10;
 }
