@@ -11,7 +11,9 @@
     };
   };
 
-  # Fingerprint prompts for polkit (this is what powers KeePassXC Quick Unlock).
-  # "sufficient" — the password prompt stays as fallback.
+  # Fingerprint prompts for polkit (this is what powers KeePassXC Quick Unlock)
+  # and for the swaylock lock screen. "sufficient" — the password prompt stays
+  # as fallback.
   security.pam.services.polkit-1.fprintAuth = true;
+  security.pam.services.swaylock.fprintAuth = true;
 }
