@@ -73,8 +73,13 @@ in {
   # native fingerprint touch-unlock via fprintd dbus (swaylock can't do that)
   programs.hyprlock = {
     enable = true;
-    # off by default upstream
-    settings.auth.fingerprint.enabled = true;
+    settings = {
+      # off by default upstream
+      auth.fingerprint.enabled = true;
+      # hyprlock reports scan status via the input-field placeholder, which
+      # fades away on an empty field by default — keep it visible
+      input-field.fade_on_empty = false;
+    };
   };
   services.swayidle.enable = true;
 
