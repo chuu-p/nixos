@@ -392,7 +392,7 @@ in {
         {
           name = "default";
           type = "file";
-          options.path = "${./grafana-dashboards}";
+          options.path = "${../modules/grafana-dashboards}";
         }
       ];
     };
