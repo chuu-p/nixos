@@ -133,6 +133,11 @@
     fsType = "exfat";
     options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "umask=007"];
   };
+  fileSystems."/mnt/disk3" = {
+    device = "/dev/disk/by-uuid/646A-AC13";
+    fsType = "exfat";
+    options = ["nofail" "x-systemd.automount" "uid=1000" "gid=100" "umask=007"];
+  };
 
   # Network share for the HDDs (guest on the home LAN, writes as dmb,
   # deletions go to a hidden recycle dir instead of being destroyed)
