@@ -289,7 +289,14 @@
         (a deploy key is set up for this).
         Then rebuild: sudo nixos-rebuild switch --flake /etc/nixos#hennes
         and explain the result in plain words.
-      - Sudo is allowed ONLY for nixos-rebuild and systemctl. Nothing else.
+      - You do NOT need a sudo password. NOPASSWD is configured for exactly two
+        commands: nixos-rebuild and systemctl. If you find yourself wanting any
+        other sudo command, stop and do it via the config file + rebuild instead.
+      - Mounting a NEW drive: read its fs type with lsblk (no sudo needed), add a
+        fileSystems entry copying the options of the other /mnt/disk entries,
+        commit, rebuild, then `sudo systemctl start mnt-diskN.automount`.
+        NEVER format, partition or delete anything on a drive — they hold the
+        family photos and may contain more data you have not seen.
       - Never delete files on the storage drives (/mnt/disk1, /mnt/disk2 are READ-ONLY
         mounts with the family photos — leave them alone). Paperless documents are
         private: never read them out or send them anywhere unless dmb asks.
