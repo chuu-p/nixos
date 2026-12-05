@@ -11,6 +11,10 @@
   # from nixpkgs-unstable (tapo_control requires HA >= 2026.9).
   haPkg = pkgs.unstable.home-assistant;
   haPy = haPkg.python3Packages;
+
+  # bgutil PO Token provider server (Rust), for Music Assistant's YouTube
+  # Music provider. Not in nixpkgs yet.
+  potServer = pkgs.callPackage ../modules/pot-provider/package.nix { };
   pytapo = haPy.buildPythonPackage {
     pname = "pytapo";
     version = "3.4.43";
@@ -457,7 +461,21 @@ in {
     ];
   };
 
-  # ── Wyoming servers for the voice assistant ──
+  # PO Token generator server: YouTube requires "proof of origin" tokens for
+  # streaming; Music Assistant's YouTube Music provider fetches them from this
+  # local HTTP server (http://127.0.0.1:4416).
+  systemd.services.bgutil-pot = {
+    description = "bgutil yt-dlp PO Token provider HTTP server";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      ExecStart = "${potServer}/bin/bgutil-pot server --host 127.0.0.1 --port 4416";
+      DynamicUser = true;
+      Restart = "on-failure";
+      RestartSec = 5;
+    };
+  };
 
   # 32G swapfile already on the NVMe (was enabled manually before)
   swapDevices = [{
