@@ -298,8 +298,7 @@ in {
       "piper"
       "assist_pipeline"
       "conversation"
-    ];
-    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
+    ];    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
     # otherwise log ModuleNotFoundError at startup
     extraPackages = python3Packages: [
       python3Packages.aiodhcpwatcher
@@ -410,6 +409,23 @@ in {
     requires = ["mnt-at\\x2d1.mount"];
     # GF_SECURITY_ADMIN_PASSWORD, set on first start (fresh data dir)
     serviceConfig.EnvironmentFile = config.sops.secrets."grafana-admin".path;
+  };
+
+  # ── Wyoming servers for the voice assistant ──
+  # Local STT (faster-whisper, German) and TTS (piper, German voice).
+  # Home Assistant connects to these via its whisper/piper integrations.
+  services.wyoming.faster-whisper.servers."whisper" = {
+    enable = true;
+    uri = "tcp://127.0.0.1:10300";
+    model = "base-int8";
+    language = "de";
+    device = "cpu";
+    beamSize = 5;
+  };
+  services.wyoming.piper.servers."piper" = {
+    enable = true;
+    uri = "tcp://127.0.0.1:10200";
+    voice = "de_DE-thorsten-medium";
   };
 
   # 32G swapfile already on the NVMe (was enabled manually before)
