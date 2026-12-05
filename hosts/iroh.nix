@@ -328,6 +328,10 @@ in {
   # stream component (HLS, direct RTSP) serves live video instead.
   # services.go2rtc.enable = false;
 
+  # Bluetooth for Home Assistant: used for onboarding Improv-capable devices
+  # (e.g. Home Assistant Voice PE) and BLE device tracking
+  hardware.bluetooth.enable = true;
+
   # ── Monitoring: Prometheus + Grafana ──
   # Scrapes node_exporter on all cluster hosts; TSDB and Grafana state live on
   # the NVMe. Dashboards are provisioned from ./grafana-dashboards.
