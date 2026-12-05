@@ -436,9 +436,26 @@ in {
     voice = "de_DE-thorsten-medium";
   };
 
-  # ── Music Assistant: NOT on iroh — the cluster's MA server already runs on
-  # opal (with the YouTube Music provider + user's library). HA connects to it
-  # via its music_assistant integration.
+  # ── Music Assistant: single cluster instance (moved from opal, data migrated
+  # from /var/lib/music-assistant on opal to preserve the YouTube Music login).
+  services.music-assistant = {
+    enable = true;
+    providers = [
+      "builtin"
+      "chromecast"
+      "dlna"
+      "filesystem_local"
+      "filesystem_smb"
+      "hass"
+      "hass_players"
+      "gpodder"
+      "jellyfin"
+      "radiobrowser"
+      "ytmusic"
+    ];
+  };
+
+  # ── Wyoming servers for the voice assistant ──
 
   # 32G swapfile already on the NVMe (was enabled manually before)
   swapDevices = [{
