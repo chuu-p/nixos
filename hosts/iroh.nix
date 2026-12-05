@@ -436,17 +436,9 @@ in {
     voice = "de_DE-thorsten-medium";
   };
 
-  # ── Music Assistant: routes "play <artist>" voice commands to YouTube Music ──
-  # HA connects to it via its music_assistant integration; YouTube Music login
-  # happens once in the MA web UI (http://192.168.178.82:8095).
-  services.music-assistant = {
-    enable = true;
-    providers = ["ytmusic"];
-  };
-  systemd.services.music-assistant = {
-    after = ["mnt-at\\x2d1.mount"];
-    requires = ["mnt-at\\x2d1.mount"];
-  };
+  # ── Music Assistant: NOT on iroh — the cluster's MA server already runs on
+  # opal (with the YouTube Music provider + user's library). HA connects to it
+  # via its music_assistant integration.
 
   # 32G swapfile already on the NVMe (was enabled manually before)
   swapDevices = [{
