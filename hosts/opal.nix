@@ -122,23 +122,25 @@ in {
   #   extraFlags = "--write-kubeconfig-mode 0644";
   # };
 
-  services.music-assistant = {
-    enable = true;
-    providers = [
-      # "audiobookshelf",
-      "builtin"
-      "chromecast"
-      "dlna"
-      "filesystem_local"
-      "filesystem_smb"
-      "hass"
-      "hass_players"
-      "gpodder"
-      "jellyfin"
-      "radiobrowser"
-      "ytmusic"
-    ];
-  };
+  # Music Assistant moved to iroh (single cluster instance; data migrated from
+  # /var/lib/music-assistant on opal to preserve the YouTube Music login)
+  # services.music-assistant = {
+  #   enable = true;
+  #   providers = [
+  #     # "audiobookshelf",
+  #     "builtin"
+  #     "chromecast"
+  #     "dlna"
+  #     "filesystem_local"
+  #     "filesystem_smb"
+  #     "hass"
+  #     "hass_players"
+  #     "gpodder"
+  #     "jellyfin"
+  #     "radiobrowser"
+  #     "ytmusic"
+  #   ];
+  # };
   # services.home-assistant = {
   #   enable = true;
   #   extraComponents = [
