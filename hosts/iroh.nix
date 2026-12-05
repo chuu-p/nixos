@@ -444,11 +444,15 @@ in {
       "builtin"
       "chromecast"
       "dlna"
+      "fanarttv"
       "filesystem_local"
       "filesystem_smb"
       "hass"
       "hass_players"
+      "lrclib"
+      "radiobrowser"
       "sendspin"
+      "theaudiodb"
       "ytmusic"
     ];
   };
