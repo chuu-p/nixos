@@ -299,6 +299,7 @@ in {
       "wyoming"
       "assist_pipeline"
       "conversation"
+      "esphome" # Home Assistant Voice PE device
       # Music Assistant integration (connects to the local MA server)
       "music_assistant"
     ];    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
