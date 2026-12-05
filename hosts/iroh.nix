@@ -292,10 +292,11 @@ in {
       # tapo_control dependencies
       "onvif"
       "media_source"
-      # voice assistant: local STT (faster-whisper) + TTS (piper) and the
-      # assist pipeline plumbing
+      # voice assistant: local STT (faster-whisper) + TTS (piper) via the
+      # wyoming protocol, plus assist pipeline plumbing
       "whisper"
       "piper"
+      "wyoming"
       "assist_pipeline"
       "conversation"
     ];    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
