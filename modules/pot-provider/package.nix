@@ -2,6 +2,8 @@
   lib,
   fetchFromGitHub,
   rustPlatform,
+  openssl,
+  pkg-config,
 }:
 
 rustPlatform.buildRustPackage rec {
@@ -18,9 +20,8 @@ rustPlatform.buildRustPackage rec {
   cargoHash = "sha256-g08YhQmvEGmCnA2YQi0T/qgdjM3hpWhmfleh6sQ2sRk=";
 
   # openssl-sys needs the system OpenSSL + pkg-config
-  buildInputs = [ pkgs.openssl ];
-  nativeBuildInputs = [ pkgs.pkg-config ];
-  # cargoHash filled after first build attempt
+  buildInputs = [ openssl ];
+  nativeBuildInputs = [ pkg-config ];
 
   meta = {
     description = "Rust implementation of the bgutil yt-dlp PO Token provider HTTP server";
