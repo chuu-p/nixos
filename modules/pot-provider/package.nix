@@ -15,7 +15,7 @@ rustPlatform.buildRustPackage rec {
     hash = "sha256-vfachB6zrj8+Cs5NPy8NSaK6O2xVOyiUkE129rkEDZA=";
   };
 
-  cargoHash = "";
+  cargoHash = "sha256-g08YhQmvEGmCnA2YQi0T/qgdjM3hpWhmfleh6sQ2sRk=";
   # cargoHash filled after first build attempt
 
   meta = {
