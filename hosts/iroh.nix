@@ -299,6 +299,8 @@ in {
       "wyoming"
       "assist_pipeline"
       "conversation"
+      # Music Assistant integration (connects to the local MA server)
+      "music_assistant"
     ];    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
     # otherwise log ModuleNotFoundError at startup
     extraPackages = python3Packages: [
@@ -427,6 +429,18 @@ in {
     enable = true;
     uri = "tcp://127.0.0.1:10200";
     voice = "de_DE-thorsten-medium";
+  };
+
+  # ── Music Assistant: routes "play <artist>" voice commands to YouTube Music ──
+  # HA connects to it via its music_assistant integration; YouTube Music login
+  # happens once in the MA web UI (http://192.168.178.82:8095).
+  services.music-assistant = {
+    enable = true;
+    providers = ["ytmusic"];
+  };
+  systemd.services.music-assistant = {
+    after = ["mnt-at\\x2d1.mount"];
+    requires = ["mnt-at\\x2d1.mount"];
   };
 
   # 32G swapfile already on the NVMe (was enabled manually before)
