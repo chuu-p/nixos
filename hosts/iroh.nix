@@ -448,9 +448,7 @@ in {
       "filesystem_smb"
       "hass"
       "hass_players"
-      "gpodder"
-      "jellyfin"
-      "radiobrowser"
+      "sendspin"
       "ytmusic"
     ];
   };
