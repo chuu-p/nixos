@@ -42,7 +42,7 @@
       inherit src;
       pnpm = old.pnpmDeps.pnpm;
       fetcherVersion = 3;
-      hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+      hash = "sha256-95++ahL7kOLuD79jwYy4Qs7K2Ai8OCqib/0ZzN2c4+c=";
     };
   });
 
