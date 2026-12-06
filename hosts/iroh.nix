@@ -15,6 +15,37 @@
   # bgutil PO Token provider server (Rust), for Music Assistant's YouTube
   # Music provider. Not in nixpkgs yet.
 
+  # Current yt-dlp + ejs for Music Assistant: YouTube breaks older yt-dlp
+  # versions every few weeks (2026.12.06 + ejs 0.9.0 fix the current n/sig
+  # challenge failures); the pinned nixpkgs yt-dlp is 3 releases behind.
+  # Injected by prepending their site-packages to the MA service's PYTHONPATH.
+  ytdlpNew = pkgs.python313Packages.yt-dlp.overrideAttrs (old: rec {
+    version = "2026.12.06";
+    src = pkgs.fetchFromGitHub {
+      owner = "yt-dlp";
+      repo = "yt-dlp";
+      tag = version;
+      hash = "sha256-JVbE0mhbrygY9w3sKAf7kUawz9flY4UXHF+W1WsZSRw=";
+    };
+  });
+  ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
+    version = "0.9.0";
+    src = pkgs.fetchFromGitHub {
+      owner = "yt-dlp";
+      repo = "ejs";
+      tag = version;
+      hash = "sha256-FcPmzfDM+mkxAxY4+MsMjgelQdb33z81351pNeBFKaM=";
+    };
+    pnpmDeps = pkgs.fetchPnpmDeps {
+      pname = "yt-dlp-ejs";
+      inherit version;
+      inherit src;
+      pnpm = old.pnpmDeps.pnpm;
+      fetcherVersion = 3;
+      hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    };
+  });
+
   pytapo = haPy.buildPythonPackage {
     pname = "pytapo";
     version = "3.4.43";
@@ -444,21 +475,28 @@ in {
   # from /var/lib/music-assistant on opal to preserve the YouTube Music login).
   services.music-assistant = {
     enable = true;
-    providers = [
-      "builtin"
-      "chromecast"
-      "dlna"
-      "fanarttv"
-      "filesystem_local"
-      "filesystem_smb"
-      "hass"
-      "hass_players"
-      "lrclib"
-      "radiobrowser"
-      "sendspin"
-      "theaudiodb"
-      "ytmusic"
-    ];
+    package = pkgs.music-assistant.override {
+      providers = [
+        "builtin"
+        "chromecast"
+        "dlna"
+        "fanarttv"
+        "filesystem_local"
+        "filesystem_smb"
+        "hass"
+        "hass_players"
+        "lrclib"
+        "radiobrowser"
+        "sendspin"
+        "theaudiodb"
+        "ytmusic"
+      ];
+    };
+  };
+  systemd.services.music-assistant = {
+    # current yt-dlp + ejs, taking precedence over the versions baked into the
+    # music-assistant python environment
+    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule or "lib/python3.13"}/site-packages:${ejsNew}/${ejsNew.pythonModule or "lib/python3.13"}/site-packages";
   };
 
   # PO Token generator server: YouTube requires "proof of origin" tokens for
