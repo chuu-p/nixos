@@ -496,7 +496,27 @@ in {
   systemd.services.music-assistant = {
     # current yt-dlp + ejs, taking precedence over the versions baked into the
     # music-assistant python environment
-    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}";
+    # current yt-dlp + ejs PREPENDED to the module-generated PYTHONPATH
+    # (mkForce alone would drop the music-assistant env paths)
+    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}:${
+        (pkgs.music-assistant.override {
+          providers = [
+            "builtin"
+            "chromecast"
+            "dlna"
+            "fanarttv"
+            "filesystem_local"
+            "filesystem_smb"
+            "hass"
+            "hass_players"
+            "lrclib"
+            "radiobrowser"
+            "sendspin"
+            "theaudiodb"
+            "ytmusic"
+          ];
+        }).pythonPath
+      }";
   };
 
   # PO Token generator server: YouTube requires "proof of origin" tokens for
