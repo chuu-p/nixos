@@ -496,7 +496,7 @@ in {
   systemd.services.music-assistant = {
     # current yt-dlp + ejs, taking precedence over the versions baked into the
     # music-assistant python environment
-    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule or "lib/python3.13"}/site-packages:${ejsNew}/${ejsNew.pythonModule or "lib/python3.13"}/site-packages";
+    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}";
   };
 
   # PO Token generator server: YouTube requires "proof of origin" tokens for
