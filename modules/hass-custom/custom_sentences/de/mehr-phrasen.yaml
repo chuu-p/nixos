@@ -1,0 +1,9 @@
+language: de
+intents:
+  HassGetTime:
+    data:
+      - sentences:
+          - "wie spät ist das"
+          - "wie viel uhr ist es"
+          - "sag mir die uhrzeit"
+          - "uhrzeit bitte"

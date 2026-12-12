@@ -368,6 +368,13 @@ in {
   # (e.g. Home Assistant Voice PE) and BLE device tracking
   hardware.bluetooth.enable = true;
 
+  # custom sentences for the built-in intents (extra German phrasings that
+  # STT often produces); loaded from the HA config dir
+  systemd.services.home-assistant.preStart = lib.mkAfter ''
+    mkdir -p /mnt/at-1/hass/custom_sentences/de
+    cp -f ${../modules/hass-custom/custom_sentences/de/mehr-phrasen.yaml} /mnt/at-1/hass/custom_sentences/de/mehr-phrasen.yaml
+  '';
+
   # ── Monitoring: Prometheus + Grafana ──
   # Scrapes node_exporter on all cluster hosts; TSDB and Grafana state live on
   # the NVMe. Dashboards are provisioned from ./grafana-dashboards.
@@ -470,6 +477,8 @@ in {
     uri = "tcp://127.0.0.1:10200";
     voice = "de_DE-thorsten-medium";
   };
+  # downloaded voice files must stay readable by future DynamicUser instances
+  systemd.services.wyoming-piper-piper.serviceConfig.UMask = lib.mkForce "0022";
 
   # ── Music Assistant: single cluster instance (moved from opal, data migrated
   # from /var/lib/music-assistant on opal to preserve the YouTube Music login).
