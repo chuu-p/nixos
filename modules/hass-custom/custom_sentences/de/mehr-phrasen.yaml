@@ -1,6 +1,6 @@
 language: de
 intents:
-  HassGetTime:
+  HassGetCurrentTime:
     data:
       - sentences:
           - "wie spät ist das"
