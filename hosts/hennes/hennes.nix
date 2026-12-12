@@ -144,10 +144,15 @@
   services.samba = {
     enable = true;
     openFirewall = true;
+    nmbd.enable = true; # classic NetBIOS discovery (older Windows)
     settings = {
       global = {
         "server min protocol" = "SMB2";
         "map to guest" = "Bad User";
+        "workgroup" = "WORKGROUP";
+        "local master" = "yes";
+        "preferred master" = "yes";
+        "os level" = "42";
       };
       daten = {
         path = "/mnt";
@@ -324,6 +329,10 @@
       ];
     }
   ];
+
+  # Windows 10/11 network discovery (WS-Discovery) — makes "hennes" appear
+  # in the Explorer network tab. Pure announcement, touches no data.
+  services.samba-wsdd.enable = true;
 
   # ── Portal: dad's start page (hosts/hennes/portal.nix) ──
 
