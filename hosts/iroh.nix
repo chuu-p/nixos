@@ -475,7 +475,7 @@ in {
   services.wyoming.piper.servers."piper" = {
     enable = true;
     uri = "tcp://127.0.0.1:10200";
-    voice = "de_DE-thorsten-medium";
+    voice = "de_DE-eva_k-x_low";
   };
   # downloaded voice files must stay readable by future DynamicUser instances;
   # also accept the hyphenated voice spelling some clients send
