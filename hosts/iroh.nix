@@ -65,6 +65,16 @@
       sed -i '/"cookiefile": StringIO(self._netscape_cookie),/d' $f
     '';
   };
+  # PO token provider plugin at 2.0.2 (nixpkgs has 1.3.1): 1.3.1-era tokens get
+  # 403'd by YouTube's current enforcement; 2.0.x mints current tokens.
+  potNew = pkgs.python313Packages.bgutil-ytdlp-pot-provider.overridePythonAttrs (old: rec {
+    version = "2.0.2";
+    src = pkgs.fetchPypi {
+      pname = "bgutil_ytdlp_pot_provider";
+      version = "2.0.2";
+      hash = "sha256-T0iACNJacVg333lHKq0G6gUtIOFK06AmCbuw+9dGuL4=";
+    };
+  });
   ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
     version = "0.9.0";
     src = pkgs.fetchFromGitHub {
@@ -560,7 +570,7 @@ in {
     # music-assistant python environment
     # current yt-dlp + ejs PREPENDED to the module-generated PYTHONPATH
     # (mkForce alone would drop the music-assistant env paths)
-    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}:${
+    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}:${potNew}/${potNew.pythonModule.sitePackages}:${
         (pkgs.music-assistant.override {
           providers = [
             "builtin"
@@ -587,9 +597,8 @@ in {
   virtualisation.docker.enable = true;
   virtualisation.oci-containers.backend = "docker";
   virtualisation.oci-containers.containers.bgutil-pot = {
-    # version-pinned: must match the bgutil plugin baked into music-assistant
-    # (a major mismatch between plugin and server makes yt-dlp refuse to stream)
-    image = "brainicism/bgutil-ytdlp-pot-provider:1.3.1";
+    # matches the pot plugin version injected into music-assistant's PYTHONPATH
+    image = "brainicism/bgutil-ytdlp-pot-provider:latest";
     ports = ["127.0.0.1:4416:4416"];
     autoStart = true;
   };
