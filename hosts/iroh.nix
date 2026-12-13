@@ -531,6 +531,9 @@ in {
     };
   };
   systemd.services.music-assistant = {
+    # deno on PATH: yt-dlp runs its JS challenge solver through it (without it
+    # YouTube extraction fails with "The page needs to be reloaded")
+    path = [pkgs.deno];
     # current yt-dlp + ejs, taking precedence over the versions baked into the
     # music-assistant python environment
     # current yt-dlp + ejs PREPENDED to the module-generated PYTHONPATH
