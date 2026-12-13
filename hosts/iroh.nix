@@ -55,7 +55,7 @@
       # the premium check hardcodes fmt 141 (web_music HQ stream); accept the
       # 128kbps tv fallback too, so the provider still starts when web_music is down.
       grep -q '"player_client": \["web_music"\]' $f
-      sed -i 's/"player_client": \["web_music"\]/"player_client": ["web_music", "tv_embedded"]/' $f
+      sed -i 's/"player_client": \["web_music"\]/"player_client": ["tv_embedded", "web_music"]/' $f
       grep -q 'stream_format\["format_id"\] == "141"' $f
       sed -i 's/return stream_format\["format_id"\] == "141"/return stream_format is not None and stream_format["format_id"] in ("141", "140")/' $f
       # do not hand the account cookie to yt-dlp: cookie sessions get UNPLAYABLE
