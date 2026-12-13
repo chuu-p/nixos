@@ -69,10 +69,11 @@
   # 403'd by YouTube's current enforcement; 2.0.x mints current tokens.
   potNew = pkgs.python313Packages.bgutil-ytdlp-pot-provider.overridePythonAttrs (old: rec {
     version = "2.0.2";
-    src = pkgs.fetchPypi {
-      pname = "bgutil_ytdlp_pot_provider";
-      version = "2.0.2";
-      hash = "sha256-oSeyDEdX7bM/iAYa+wEiCCnRs0BjjPY4opMGVXegALQ=";
+    src = pkgs.fetchFromGitHub {
+      owner = "Brainicism";
+      repo = "bgutil-ytdlp-pot-provider";
+      tag = "2.0.2";
+      hash = "sha256-rV85jle5R8je7iR8uZaXEdDuQEh2lf/Eoht+9k6bpC4=";
     };
   });
   ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
