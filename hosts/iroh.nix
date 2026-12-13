@@ -550,7 +550,8 @@ in {
   services.caddy = {
     enable = true;
     virtualHosts."http://127.0.0.1:8080".extraConfig = ''
-      reverse_proxy https://opencode.ai/zen/go {
+      rewrite * /zen/go{uri}
+      reverse_proxy https://opencode.ai {
         header_up Host opencode.ai
         header_up x-opencode-session ha-voice-iroh-stable-session-01
       }
