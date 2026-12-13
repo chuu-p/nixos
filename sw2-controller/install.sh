@@ -4,15 +4,15 @@ set -e
 [ "$(id -u)" = 0 ] || { echo "run as root: sudo ./install.sh" >&2; exit 1; }
 
 apt-get update -qq
-apt-get install -y -qq python3-evdev xxd
+apt-get install -y -qq python3-evdev xxd rfkill
 
-# The USB controller must be in peripheral (gadget) mode.
+# The USB controller must be in device (gadget) mode for the Pro Controller
+# emulation. dwc2 must go in the [all] section - config.txt conditional
+# sections like [cm4]/[cm5] only apply to those boards.
 CFG=/boot/firmware/config.txt
-if grep -q '^dtoverlay=dwc2,dr_mode=host' "$CFG"; then
-  sed -i 's/^dtoverlay=dwc2,dr_mode=host$/dtoverlay=dwc2,dr_mode=peripheral/' "$CFG"
-  echo "NOTE: config.txt dwc2 changed from host to peripheral mode (reboot needed)."
-  echo "      The Pi's USB port can no longer host other USB devices."
-elif ! grep -q '^dtoverlay=dwc2' "$CFG"; then
+# restore the stock [cm5] line if a previous install clobbered it
+sed -i 's/^dtoverlay=dwc2,dr_mode=peripheral$/dtoverlay=dwc2,dr_mode=host/' "$CFG"
+if ! grep -q '^dtoverlay=dwc2$' "$CFG"; then
   echo 'dtoverlay=dwc2' >> "$CFG"
 fi
 

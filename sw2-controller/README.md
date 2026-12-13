@@ -29,10 +29,10 @@ cd ~/sw2-controller && sudo ./install.sh
 sudo reboot
 ```
 
-`install.sh` changes `/boot/firmware/config.txt` from
-`dtoverlay=dwc2,dr_mode=host` to `dr_mode=peripheral` — **the Pi's USB port
-stops being usable for host devices** (a USB stick/dongle plugged into it
-will no longer work). Skip/adjust that edit if you need host mode back.
+`install.sh` adds `dtoverlay=dwc2` to the `[all]` section of
+`/boot/firmware/config.txt` so the Pi's USB port runs the dwc2 driver in
+OTG mode: it presents the Pi as a USB device (gadget) when plugged into the
+Switch dock, and reverts to host behaviour when nothing is plugged in.
 
 ## Pair the controller
 
@@ -70,9 +70,8 @@ Button mapping (physical positions preserved, standard adapter convention):
 ## Troubleshooting
 
 - **No `/dev/hidg0` after reboot** — check `lsmod | grep -E 'dwc2|libcomposite'`
-  and that `config.txt` has `dtoverlay=dwc2` with peripheral mode. If the Pi
-  is plugged into the Switch's *PWR-only* port or a charger, the gadget can't
-  enumerate (no USB data connection).
+  and that `config.txt` has `dtoverlay=dwc2` in its `[all]` section (if it
+  only appears under `[cm4]`/`[cm5]`, it never applies to a Pi Zero).
 - **Controller not pairing** — make sure Bluetooth isn't rfkill-blocked
   (`rfkill list`); the pair script unblocks it. Re-run the script while the
   controller is flashing.

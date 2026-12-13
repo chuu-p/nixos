@@ -36,5 +36,10 @@ echo 050115000904A1018530050105091901290A150025017501950A5500650081020509190B290
 
 ln -sf functions/hid.usb0 configs/c.1/
 
-ls /sys/class/udc | head -1 > UDC
-echo "gadget bound to $(cat UDC), created /dev/hidg0"
+UDC=$(ls /sys/class/udc | head -1)
+if [ -z "$UDC" ]; then
+  echo "no UDC found - dwc2 driver not in device mode (config.txt dtoverlay=dwc2?)" >&2
+  exit 1
+fi
+echo "$UDC" > UDC
+echo "gadget bound to $UDC, created /dev/hidg0"

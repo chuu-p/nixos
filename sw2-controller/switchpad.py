@@ -18,7 +18,7 @@ import threading
 
 HIDG = "/dev/hidg0"
 TICK = 0.008            # 125 Hz, matches the real Pro Controller's USB polling
-DEADZONE = 3000         # evdev units (~9%); raise if sticks drift at rest
+DEADZONE = 0.09         # fraction of full stick range; raise if sticks drift
 TRIGGER_FRACTION = 0.2  # analog trigger -> digital ZL/ZR threshold
 SCAN_SECONDS = 2.0      # rescan interval while no controller is connected
 
@@ -70,7 +70,14 @@ KEY_MAP = {
     BTN_MODE:   (1, 4),  # Guide  -> Home
     BTN_THUMBL: (1, 3),
     BTN_THUMBR: (1, 2),
+    167:        (1, 5),  # Share (KEY_RECORD) -> Capture
 }
+
+# Axis codes: Bluetooth (hid-microsoft) exposes unsigned 0..65535 sticks and
+# triggers, with the right stick on GAS/BRAKE; USB (xpad) uses the classic
+# ABS_RX/ABS_RY. Handle both.
+AXIS_LX, AXIS_LY, AXIS_LT, AXIS_RT = 0x00, 0x01, 0x02, 0x05
+DEFAULT_RANGES = {0x00: (0, 65535), 0x01: (0, 65535), 0x02: (0, 65535), 0x05: (0, 65535)}
 
 
 class Pad:
@@ -79,7 +86,7 @@ class Pad:
     def __init__(self):
         self.btn = bytearray(3)                 # [right grp, center grp, left grp]
         self.sticks = [2048, 2048, 2048, 2048]  # lx ly rx ry, 0..4095
-        self.trigger_max = 1023
+        self.ranges = dict(DEFAULT_RANGES)
 
     def reset(self):
         self.btn[:] = b"\x00\x00\x00"
@@ -96,12 +103,23 @@ class Pad:
         """Pack two 12-bit values into 3 bytes, Pro Controller format."""
         return bytes([a & 0xff, ((b << 4) & 0xf0) | ((a >> 8) & 0x0f), (b >> 4) & 0xff])
 
-    def axis(self, v):
-        v = max(-32768, min(32767, v))
-        n = (v + 32768) / 65535.0
-        if abs(n - 0.5) * 65535 < DEADZONE:
-            return 2048
-        return max(0, min(4095, round(n * 4095)))
+    def axis(self, code, v, invert=False):
+        """evdev absolute value -> Switch stick position 0..4095 (center 2048).
+
+        Y is inverted: evdev reports min at the top, the Switch wants max there.
+        """
+        mn, mx = self.ranges.get(code, (0, 65535))
+        rng = max(1, mx - mn)
+        n = max(0.0, min(1.0, (v - mn) / rng))
+        if abs(n - 0.5) < DEADZONE:
+            n = 0.5
+        elif invert:
+            n = 1.0 - n
+        return round(n * 4095)
+
+    def trigger(self, code, v):
+        mn, mx = self.ranges.get(code, (0, 65535))
+        return v > mn + (mx - mn) * TRIGGER_FRACTION
 
     def buf(self):
         """12 bytes of controller data as seen by the Switch (after report ID+count)."""
@@ -116,18 +134,22 @@ class Pad:
             if m:
                 self.setbit(m[0], m[1], bool(value))
         elif etype == EV_ABS:
-            if code == ABS_Z:
-                self.setbit(2, 7, value > self.trigger_max * TRIGGER_FRACTION)  # LT -> ZL
-            elif code == ABS_RZ:
-                self.setbit(0, 7, value > self.trigger_max * TRIGGER_FRACTION)  # RT -> ZR
-            elif code == ABS_X:
-                self.sticks[0] = self.axis(value)
-            elif code == ABS_Y:
-                self.sticks[1] = self.axis(-value)   # evdev: up is negative; Switch: up is max
-            elif code == ABS_RX:
-                self.sticks[2] = self.axis(value)
-            elif code == ABS_RY:
-                self.sticks[3] = self.axis(-value)
+            if code == AXIS_LX:
+                self.sticks[0] = self.axis(code, value)
+            elif code == AXIS_LY:
+                self.sticks[1] = self.axis(code, value, invert=True)
+            elif code == ABS_RX:      # 3: USB xpad right stick X
+                self.sticks[2] = self.axis(code, value)
+            elif code == ABS_RY:      # 4: USB xpad right stick Y
+                self.sticks[3] = self.axis(code, value, invert=True)
+            elif code == 0x09:        # GAS: BLE right stick X
+                self.sticks[2] = self.axis(code, value)
+            elif code == 0x0a:        # BRAKE: BLE right stick Y
+                self.sticks[3] = self.axis(code, value, invert=True)
+            elif code == AXIS_LT:
+                self.setbit(2, 7, self.trigger(code, value))  # LT -> ZL
+            elif code == AXIS_RT:
+                self.setbit(0, 7, self.trigger(code, value))  # RT -> ZR
             elif code == ABS_HAT0X:
                 self.setbit(2, 3, value < 0)
                 self.setbit(2, 2, value > 0)
@@ -244,15 +266,28 @@ class Bridge:
         os.close(self.fd)
 
 
-def find_controller(evcodes):
-    ec, list_devices, InputDevice = evcodes
+def abs_axes(caps):
+    """EV_ABS entries as {code: (min, max)} across python-evdev versions."""
+    abss = caps.get(EV_ABS, {})
+    if not hasattr(abss, "keys"):        # (code, AbsInfo) pairs
+        abss = {c: a for c, a in abss}
+    out = {}
+    for code, a in abss.items():
+        if hasattr(a, "min"):
+            out[code] = (a.min, a.max)
+        else:
+            out[code] = (a[0], a[1])
+    return out
+
+
+def find_controller():
+    from evdev import ecodes, list_devices, InputDevice
     for path in list_devices():
         try:
             dev = InputDevice(path)
             caps = dev.capabilities()
-            keys = caps.get(ec.EV_KEY, [])
-            abss = caps.get(ec.EV_ABS, [])
-            if ec.BTN_A in keys and ec.ABS_X in abss:
+            keys = caps.get(ecodes.EV_KEY, [])
+            if ecodes.BTN_A in keys and ecodes.ABS_X in abs_axes(caps):
                 return dev
             dev.close()
         except OSError:
@@ -261,20 +296,16 @@ def find_controller(evcodes):
 
 
 def reader(pad, stop):
-    from evdev import ecodes, list_devices, InputDevice
-    ec = type("ec", (), {k: getattr(ecodes, k) for k in
-                         ("EV_KEY", "EV_ABS", "BTN_A", "ABS_X")})
-    ec.EV_KEY, ec.EV_ABS, ec.BTN_A, ec.ABS_X = (ecodes.EV_KEY, ecodes.EV_ABS,
-                                                ecodes.BTN_A, ecodes.ABS_X)
+    from evdev import ecodes
     while not stop.is_set():
-        dev = find_controller(ec)
+        dev = find_controller()
         if dev is None:
             pad.reset()
             stop.wait(SCAN_SECONDS)
             continue
-        print("controller:", dev.name, dev.path)
+        pad.ranges.update(abs_axes(dev.capabilities()))
+        print("controller:", dev.name, dev.path, flush=True)
         try:
-            pad.trigger_max = dev.absinfo(ecodes.ABS_Z).max or 1023
             for ev in dev.read_loop():
                 if stop.is_set():
                     break
@@ -296,15 +327,14 @@ def selftest():
     pad.on_event(EV_ABS, ABS_HAT0X, 0)
     assert pad.btn == bytearray(3)
 
-    assert pad.axis(0) == 2048
-    assert pad.axis(-32768) == 0 and pad.axis(32767) == 4095
-    pad.on_event(EV_ABS, ABS_Y, -32768)
-    assert pad.sticks[1] == 4095            # stick up
-    pad.on_event(EV_ABS, ABS_Y, 0)
-    assert pad.sticks[1] == 2048
-    pad.on_event(EV_ABS, ABS_Z, 1023)
+    assert pad.axis(0x00, 32768) == 2048    # center
+    assert pad.axis(0x00, 0) == 0           # left
+    assert pad.axis(0x00, 65535) == 4095    # right
+    assert pad.axis(0x01, 0, invert=True) == 4095     # stick up
+    assert pad.axis(0x01, 65535, invert=True) == 0    # stick down
+    pad.on_event(EV_ABS, AXIS_LT, 65535)
     assert pad.btn[2] == 0x80               # LT -> ZL
-    pad.on_event(EV_ABS, ABS_Z, 0)
+    pad.on_event(EV_ABS, AXIS_LT, 0)
 
     assert Pad.pack(2048, 2048) == bytes([0x00, 0x08, 0x80])
     frame = input_frame(pad, 0x42)

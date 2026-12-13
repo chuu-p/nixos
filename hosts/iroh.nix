@@ -477,8 +477,13 @@ in {
     uri = "tcp://127.0.0.1:10200";
     voice = "de_DE-thorsten-medium";
   };
-  # downloaded voice files must stay readable by future DynamicUser instances
+  # downloaded voice files must stay readable by future DynamicUser instances;
+  # also accept the hyphenated voice spelling some clients send
   systemd.services.wyoming-piper-piper.serviceConfig.UMask = lib.mkForce "0022";
+  systemd.services.wyoming-piper-piper.preStart = ''
+    ln -sf /var/lib/wyoming/piper/de_DE-thorsten-medium.onnx /var/lib/private/wyoming/piper/de-DE-thorsten-medium.onnx
+    ln -sf /var/lib/wyoming/piper/de_DE-thorsten-medium.onnx.json /var/lib/private/wyoming/piper/de-DE-thorsten-medium.onnx.json
+  '';
 
   # ── Music Assistant: single cluster instance (moved from opal, data migrated
   # from /var/lib/music-assistant on opal to preserve the YouTube Music login).
