@@ -60,6 +60,8 @@
       hash = "sha256-jGOL7CmdJzZ/5lW+9aMz5MkiHK8X/9wFYA6tacK1laI=";
     };
     dependencies = [ pkgs.python314Packages.openai ];
+    # the pinned nixpkgs has openai 2.x; the component's >=3.10.0 pin is too strict
+    ignoreVersionRequirement = ["openai"];
   };
 
   pytapo = haPy.buildPythonPackage {
