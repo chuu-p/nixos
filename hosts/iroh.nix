@@ -59,6 +59,7 @@
       tag = "2.0.3";
       hash = "sha256-jGOL7CmdJzZ/5lW+9aMz5MkiHK8X/9wFYA6tacK1laI=";
     };
+    dependencies = [ haPy.openai ];
   };
 
   pytapo = haPy.buildPythonPackage {
