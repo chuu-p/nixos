@@ -50,11 +50,12 @@
   }).overrideAttrs {
     postInstall = ''
       f=$out/lib/python3.13/site-packages/music_assistant/providers/ytmusic/__init__.py
-      # web_music alone answers UNPLAYABLE for cookie sessions; tv is the fallback.
+    # comment line references the fallback client
+      # web_music alone answers UNPLAYABLE for cookie sessions; tv_embedded is the fallback.
       # the premium check hardcodes fmt 141 (web_music HQ stream); accept the
       # 128kbps tv fallback too, so the provider still starts when web_music is down.
       grep -q '"player_client": \["web_music"\]' $f
-      sed -i 's/"player_client": \["web_music"\]/"player_client": ["web_music", "tv"]/' $f
+      sed -i 's/"player_client": \["web_music"\]/"player_client": ["web_music", "tv_embedded"]/' $f
       grep -q 'stream_format\["format_id"\] == "141"' $f
       sed -i 's/return stream_format\["format_id"\] == "141"/return stream_format is not None and stream_format["format_id"] in ("141", "140")/' $f
     '';
