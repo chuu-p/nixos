@@ -58,6 +58,11 @@
       sed -i 's/"player_client": \["web_music"\]/"player_client": ["web_music", "tv_embedded"]/' $f
       grep -q 'stream_format\["format_id"\] == "141"' $f
       sed -i 's/return stream_format\["format_id"\] == "141"/return stream_format is not None and stream_format["format_id"] in ("141", "140")/' $f
+      # do not hand the account cookie to yt-dlp: cookie sessions get UNPLAYABLE
+      # on web_music and tv_embedded is skipped with cookies. ytmusicapi keeps
+      # the cookie for search/library; yt-dlp streams anonymously.
+      grep -q '"cookiefile": StringIO(self._netscape_cookie)' $f
+      sed -i '/"cookiefile": StringIO(self._netscape_cookie),/d' $f
     '';
   };
   ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
