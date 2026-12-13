@@ -565,7 +565,9 @@ in {
   virtualisation.docker.enable = true;
   virtualisation.oci-containers.backend = "docker";
   virtualisation.oci-containers.containers.bgutil-pot = {
-    image = "brainicism/bgutil-ytdlp-pot-provider:latest";
+    # version-pinned: must match the bgutil plugin baked into music-assistant
+    # (a major mismatch between plugin and server makes yt-dlp refuse to stream)
+    image = "brainicism/bgutil-ytdlp-pot-provider:1.3.1";
     ports = ["127.0.0.1:4416:4416"];
     autoStart = true;
   };
