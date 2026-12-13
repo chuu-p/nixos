@@ -72,7 +72,7 @@
     src = pkgs.fetchPypi {
       pname = "bgutil_ytdlp_pot_provider";
       version = "2.0.2";
-      hash = "sha256-T0iACNJacVg333lHKq0G6gUtIOFK06AmCbuw+9dGuL4=";
+      hash = "sha256-oSeyDEdX7bM/iAYa+wEiCCnRs0BjjPY4opMGVXegALQ=";
     };
   });
   ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
