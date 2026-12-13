@@ -46,6 +46,21 @@
     };
   });
 
+  # Extended OpenAI Conversation: LLM agent with custom base_url support
+  # (the core openai_conversation hardcodes api.openai.com). Points at the
+  # local caddy proxy → opencode-go for the Assist pipeline.
+  extendedOpenaiConversation = pkgs.buildHomeAssistantComponent {
+    owner = "jekalmin";
+    domain = "extended_openai_conversation";
+    version = "2.0.3";
+    src = pkgs.fetchFromGitHub {
+      owner = "jekalmin";
+      repo = "extended_openai_conversation";
+      tag = "2.0.3";
+      hash = "sha256-jGOL7CmdJzZ/5lW+9aMz5MkiHK8X/9wFYA6tacK1laI=";
+    };
+  };
+
   pytapo = haPy.buildPythonPackage {
     pname = "pytapo";
     version = "3.4.43";
@@ -335,6 +350,10 @@ in {
       "esphome" # Home Assistant Voice PE device
       # LLM conversation agent (opencode-go via local caddy proxy)
       "openai_conversation"
+      # dependencies of extended_openai_conversation
+      "rest"
+      "scrape"
+      "energy"
       # Music Assistant integration (connects to the local MA server)
       "music_assistant"
     ];    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
@@ -350,6 +369,7 @@ in {
     customComponents = [
       hacs
       tapoControl
+      extendedOpenaiConversation
     ];
   };
 
