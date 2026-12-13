@@ -327,14 +327,14 @@ in {
       # tapo_control dependencies
       "onvif"
       "media_source"
-      # voice assistant: local STT (faster-whisper) + TTS (piper) via the
-      # wyoming protocol, plus assist pipeline plumbing
       "whisper"
       "piper"
       "wyoming"
       "assist_pipeline"
       "conversation"
       "esphome" # Home Assistant Voice PE device
+      # LLM conversation agent (opencode-go via local caddy proxy)
+      "openai_conversation"
       # Music Assistant integration (connects to the local MA server)
       "music_assistant"
     ];    # runtime deps of default_config's dhcp/ssdp/usb sub-components, which
@@ -542,6 +542,19 @@ in {
     image = "brainicism/bgutil-ytdlp-pot-provider:latest";
     ports = ["127.0.0.1:4416:4416"];
     autoStart = true;
+  };
+
+  # OpenAI-compatible reverse proxy to opencode-go (LLM agent for Assist).
+  # Injects the x-opencode-session header the Go endpoint requires; HA's
+  # openai_conversation points at http://127.0.0.1:8080/v1.
+  services.caddy = {
+    enable = true;
+    virtualHosts."http://127.0.0.1:8080".extraConfig = ''
+      reverse_proxy https://opencode.ai/zen/go {
+        header_up Host opencode.ai
+        header_up x-opencode-session ha-voice-iroh-stable-session-01
+      }
+    '';
   };
 
   # 32G swapfile already on the NVMe (was enabled manually before)
