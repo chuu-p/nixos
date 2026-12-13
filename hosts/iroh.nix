@@ -28,6 +28,32 @@
       hash = "sha256-JVbE0mhbrygY9w3sKAf7kUawz9flY4UXHF+W1WsZSRw=";
     };
   });
+  # Music Assistant: the ytmusic provider hardcodes yt-dlp player_client=web_music,
+  # which YouTube answers with UNPLAYABLE for cookie sessions; yt-dlp's default
+  # client set works. Patched out with a sed.
+  maPackage = (pkgs.music-assistant.override {
+    providers = [
+      "builtin"
+      "chromecast"
+      "dlna"
+      "fanarttv"
+      "filesystem_local"
+      "filesystem_smb"
+      "hass"
+      "hass_players"
+      "lrclib"
+      "radiobrowser"
+      "sendspin"
+      "theaudiodb"
+      "ytmusic"
+    ];
+  }).overrideAttrs {
+    postInstall = ''
+      f=$out/lib/python3.13/site-packages/music_assistant/providers/ytmusic/__init__.py
+      grep -q '"player_client": \["web_music"\]' $f
+      sed -i '/"player_client": \["web_music"\]/d' $f
+    '';
+  };
   ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
     version = "0.9.0";
     src = pkgs.fetchFromGitHub {
@@ -512,23 +538,8 @@ in {
   # from /var/lib/music-assistant on opal to preserve the YouTube Music login).
   services.music-assistant = {
     enable = true;
-    package = pkgs.music-assistant.override {
-      providers = [
-        "builtin"
-        "chromecast"
-        "dlna"
-        "fanarttv"
-        "filesystem_local"
-        "filesystem_smb"
-        "hass"
-        "hass_players"
-        "lrclib"
-        "radiobrowser"
-        "sendspin"
-        "theaudiodb"
-        "ytmusic"
-      ];
-    };
+    # the web_music client pin is patched out of maPackage
+    package = maPackage;
   };
   systemd.services.music-assistant = {
     # deno on PATH: yt-dlp runs its JS challenge solver through it (without it
