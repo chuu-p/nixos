@@ -75,6 +75,8 @@
       tag = "2.0.2";
       hash = "sha256-rV85jle5R8je7iR8uZaXEdDuQEh2lf/Eoht+9k6bpC4=";
     };
+    # 2.0.2 moved README.md to the repo root; hatchling expects it in plugin/
+    prePatch = "cp ../README.md .";
   });
   ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
     version = "0.9.0";
