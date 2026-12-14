@@ -577,24 +577,30 @@ in {
     # music-assistant python environment
     # current yt-dlp + ejs PREPENDED to the module-generated PYTHONPATH
     # (mkForce alone would drop the music-assistant env paths)
-    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}:${potNew}/${potNew.pythonModule.sitePackages}:${
-        (pkgs.music-assistant.override {
-          providers = [
-            "builtin"
-            "chromecast"
-            "dlna"
-            "fanarttv"
-            "filesystem_local"
-            "filesystem_smb"
-            "hass"
-            "hass_players"
-            "lrclib"
-            "radiobrowser"
-            "sendspin"
-            "theaudiodb"
-            "ytmusic"
-          ];
-        }).pythonPath
+    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}:${
+        builtins.concatStringsSep ":" (builtins.filter
+          # bgutil plugin out of yt-dlp's path: it only mints PO tokens for
+          # web-family clients and preempts yt-dlp's builtin webpo provider,
+          # which handles the default (tv) clients — without it URLs carry a
+          # pot token and stream fine
+          (p: !lib.hasInfix "bgutil-ytdlp-pot-provider" p)
+          (lib.splitString ":" (pkgs.music-assistant.override {
+            providers = [
+              "builtin"
+              "chromecast"
+              "dlna"
+              "fanarttv"
+              "filesystem_local"
+              "filesystem_smb"
+              "hass"
+              "hass_players"
+              "lrclib"
+              "radiobrowser"
+              "sendspin"
+              "theaudiodb"
+              "ytmusic"
+            ];
+          }).pythonPath))
       }";
   };
 
