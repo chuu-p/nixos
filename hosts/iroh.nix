@@ -56,7 +56,7 @@
       grep -q '"player_client": \["web_music"\]' $f
       sed -i 's/"player_client": \["web_music"\]/"player_client": ["default"]/' $f
       grep -q 'stream_format\["format_id"\] == "141"' $f
-      sed -i 's/return stream_format\["format_id"\] == "141"/return stream_format is not None and stream_format["format_id"] in ("141", "140")/' $f
+      sed -i 's/return stream_format\["format_id"\] == "141"/return stream_format is not None/' $f
       # fmt 18 (progressive mp4) is the only format YouTube reliably serves while
       # the SABR experiment strips direct audio URLs; fmt18 first, m4a/HQ returns
       # automatically when YouTube relaxes again
