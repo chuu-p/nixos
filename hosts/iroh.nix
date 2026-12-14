@@ -403,6 +403,7 @@ in {
       "assist_pipeline"
       "conversation"
       "esphome" # Home Assistant Voice PE device
+      "met" # Met.no weather (needs the core location set)
       # LLM conversation agent (opencode-go via local caddy proxy)
       "openai_conversation"
       # dependencies of extended_openai_conversation
