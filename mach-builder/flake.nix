@@ -10,7 +10,9 @@
 # deploy after that rebuilds our custom derivations on the Mac once more.
 {
   description = "darwin linux-builder VM with 64 GB disk / 8 GB RAM";
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  # darwin channel: the linux-builder VM closure for this pin is in the
+  # binary cache; unstable previews often are not and cannot be built on darwin
+  inputs.nixpkgs.url = "https://channels.nixos.org/nixpkgs-26.05-darwin/nixexprs.tar.zst";
 
   outputs = { self, nixpkgs }: {
     apps = builtins.listToAttrs (map
