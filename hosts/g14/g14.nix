@@ -454,4 +454,8 @@
   ];
 
   system.stateVersion = "25.05";
+
+  # local fallback for aarch64-linux derivations (preferLocalBuild) when the
+  # Mac's linux-builder is down; most builds go to the Mac via --builders
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 }
