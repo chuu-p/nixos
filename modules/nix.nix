@@ -24,7 +24,10 @@
     };
     # TODO: migrate extraOptions below into settings above
     extraOptions = "";
-    distributedBuilds = true;
+    # distributed builds off: the entries below (jinora/opal/toph) are offline,
+    # and every build wasted time failing over to them before building locally.
+    # re-enable together with a reachable builder.
+    distributedBuilds = false;
     buildMachines = [
       {
         hostName = "jinora";
