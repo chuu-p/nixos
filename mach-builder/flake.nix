@@ -34,8 +34,10 @@
             ];
           };
         in {
-          type = "app";
-          program = "${nixpkgs.lib.getExe darwin-builder.config.system.build.macos-builder-installer}";
+          linux-builder = {
+            type = "app";
+            program = "${nixpkgs.lib.getExe darwin-builder.config.system.build.macos-builder-installer}";
+          };
         };
       }) ["aarch64-darwin" "x86_64-darwin"]);
   };
