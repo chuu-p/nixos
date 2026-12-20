@@ -320,7 +320,7 @@
   users.users.chuu = {
     isNormalUser = true;
     description = "chuu";
-    extraGroups = ["podman" "networkmanager" "wheel" "syncthing" "audio" "jackaudio" "openrazer"];
+    extraGroups = ["podman" "networkmanager" "wheel" "syncthing" "audio" "jackaudio" "openrazer" "input"];
     shell = pkgs.fish;
     packages = with pkgs; [
     ];
