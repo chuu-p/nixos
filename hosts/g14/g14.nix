@@ -136,6 +136,8 @@
   services.udev.extraRules = ''
     # Your rule goes here
     SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0337", MODE="0666"
+    # Razer BlackWidow V3 TKL: never USB-autosuspend (razerkbd lighting fails while suspended)
+    ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1532", ATTR{idProduct}=="0a24", TEST=="power/control", ATTR{power/control}="on"
   '';
 
   hardware = {
