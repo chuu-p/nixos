@@ -15,7 +15,7 @@
   boot.initrd.availableKernelModules = ["nvme" "xhci_pci" "usbhid"];
   boot.initrd.kernelModules = [];
   boot.kernelModules = ["kvm-amd"];
-  boot.extraModulePackages = [];
+  boot.extraModulePackages = [config.hardware.openrazer.packages.kernel];
 
   fileSystems."/" = {
     device = "/dev/disk/by-uuid/cd4f1e15-273f-46f7-9c04-969a7ea0d018";
