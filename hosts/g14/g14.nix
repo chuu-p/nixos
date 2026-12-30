@@ -17,6 +17,7 @@
     ../../modules/nixpkgs.nix
     ../../modules/stylix.nix
     ../../modules/sops.nix
+    ../../modules/airi.nix
     ./fingerprint.nix
   ];
 
@@ -134,6 +135,8 @@
   };
 
   services.udev.extraRules = ''
+    # HyperX Cloud Stinger 2 Wireless USB dongle: let the seat user read the battery (hidapitester)
+    SUBSYSTEM=="hidraw", ATTRS{idVendor}=="03f0", ATTRS{idProduct}=="0d93", TAG+="uaccess"
     # Your rule goes here
     SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTRS{idVendor}=="057e", ATTRS{idProduct}=="0337", MODE="0666"
     # Razer BlackWidow V3 TKL: never USB-autosuspend (razerkbd lighting fails while suspended)

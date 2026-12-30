@@ -31,6 +31,7 @@ last_rx=0
 last_tx=0
 rate=""
 bt_block=""
+hyperx_block=""
 
 readable() {
   local bytes=$1
@@ -72,6 +73,21 @@ update_rate() {
   last_tx=$tx
 }
 
+update_hyperx() {
+  # HyperX Cloud Stinger 2 Wireless (USB dongle 03f0:0d93): output report 06 FF BB 02,
+  # 20-byte reply, battery % at byte 7. Empty reply or >100 means headset is off.
+  hyperx_block=""
+  local hid_output pct
+  hid_output=$(hidapitester --usagePage 0xFF90 --usage 0x0303 -t 1000 -l 20 -q \
+    --open --send-output 6,255,187,2 --read-input 2>/dev/null)
+  pct=$(printf '%s\n' "$hid_output" | awk '{
+    if ($8 ~ /^[0-9A-Fa-f]{2}$/) { p = strtonum("0x" $8); if (p <= 100) printf "%d", p }
+  }')
+  if [ -n "$pct" ]; then
+    hyperx_block="{\"full_text\":\"HX ${pct}%\"},"
+  fi
+}
+
 update_bt() {
   bt_block=""
   local bt_output
@@ -99,11 +115,12 @@ update_bt() {
   done
 }
 
-i3status -c ~/git/nixos/homes/_shared/sway/i3status.conf | (read line && echo "$line" && read line && echo "$line" && read line && echo "$line" && update_rate && update_bt && while :
+i3status -c ~/git/nixos/homes/_shared/sway/i3status.conf | (read line && echo "$line" && read line && echo "$line" && read line && echo "$line" && update_rate && update_hyperx && update_bt && while :
 do
   read line
   update_rate
+  update_hyperx
   update_bt
-  # Inject the aggregated bluetooth blocks and the rate block into the JSON array
-  echo ",[${bt_block}{\"full_text\":\"${rate}\" },${line#,\[}" || exit 1
+  # Inject the headset block, aggregated bluetooth blocks and the rate block into the JSON array
+  echo ",[${hyperx_block}${bt_block}{\"full_text\":\"${rate}\" },${line#,\[}" || exit 1
 done)

@@ -174,8 +174,8 @@ in {
     nixos-raspberrypi.nixosModules.trusted-nix-caches
     ./common/base.nix
     nixos-hardware.nixosModules.raspberry-pi-5
-    # Pumpkin module (Rust Minecraft server) — not in the locked nixpkgs yet
-    "${inputs.nixpkgs-unstable}/nixos/modules/services/games/pumpkin.nix"
+    # Pumpkin module: nixpkgs ≥ 26.11 ships it natively (the explicit import of
+    # the nixpkgs-unstable copy conflicted after the 2026-12 pin bump)
     inputs.sops-nix.nixosModules.sops
     # inputs.hermes-agent.nixosModules.default
   ];
@@ -183,7 +183,11 @@ in {
   networking.hostName = "iroh";
 
   # dix >= 3.0 for nh's remote diffing during deploys
-  environment.systemPackages = [pkgs.unstable.dix];
+  environment.systemPackages = [
+    pkgs.unstable.dix
+    pkgs.unstable.opencode
+    pkgs.unstable.zellij # keeps remote coding sessions alive across phone sleep
+  ];
 
   # Use nixos-raspberrypi vendor kernel (prebuilt on cachix), not nixos-hardware's nixpkgs linux-rpi
   boot.kernelPackages = pkgs.linuxPackages_rpi5;

@@ -67,6 +67,7 @@ in {
 
   imports = [
     inputs.nix4nvchad.homeManagerModules.default
+    ./airi.nix
   ];
 
   programs.swaylock.enable = true;
@@ -371,7 +372,10 @@ in {
       terminal = "kitty";
       modifier = "Mod4";
       startup = [
-        {command = "exec discord --start-minimized";}
+        # import session env into systemd/DBus activation env, else services
+        # started on demand (xdg-desktop-portal-wlr for flameshot screenshots)
+        # inherit a stale WAYLAND_DISPLAY and fail with "failed to connect to display"
+        {command = "exec dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_SESSION_TYPE XDG_CURRENT_DESKTOP";}
         # polkit agent: required for fingerprint Quick Unlock of KeePassXC (sway has none)
         {command = "exec ${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";}
         {command = "exec keepassxc --minimized";}

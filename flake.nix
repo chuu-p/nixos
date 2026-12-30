@@ -52,6 +52,9 @@
     hermes-agent = {
       url = "github:NousResearch/hermes-agent";
     };
+    airi = {
+      url = "github:moeru-ai/airi";
+    };
   };
 
   outputs = {

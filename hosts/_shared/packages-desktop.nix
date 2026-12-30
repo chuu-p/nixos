@@ -18,6 +18,7 @@
     fontconfig # important!
     # element-desktop # matrix chat client (electron-based, faster to install)
     google-chrome # for drm media
+    hidapitester # HyperX headset battery
     i3status # status bar
     i3status-rust # status bar
     kdePackages.kcalc # calculator
@@ -48,7 +49,7 @@
     wiremix # pipewire tui
     wlr-randr # xrandr for wayland
     wmenu # launcher
-    yt-dlp # media download tool
+    unstable.yt-dlp # media download tool (older pinned yt-dlp fails YouTube JS challenges)
     zed-editor # rust based ide
     zmkbatx
   ];
