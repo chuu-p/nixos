@@ -181,6 +181,13 @@
   networking = {
     hostName = "g14"; # Define your hostname.
     networkmanager.enable = true;
+    # wayvnc listens on 5900; only tailscale and RFC1918 networks may reach it.
+    firewall.extraCommands = ''
+      iptables -w -A nixos-fw -i tailscale0 -p tcp --dport 5900 -j nixos-fw-accept
+      iptables -w -A nixos-fw -p tcp --dport 5900 -s 10.0.0.0/8 -j nixos-fw-accept
+      iptables -w -A nixos-fw -p tcp --dport 5900 -s 172.16.0.0/12 -j nixos-fw-accept
+      iptables -w -A nixos-fw -p tcp --dport 5900 -s 192.168.0.0/16 -j nixos-fw-accept
+    '';
   };
 
   time.timeZone = "Europe/Berlin";
@@ -309,6 +316,11 @@
   security = {
     rtkit.enable = true;
     polkit.enable = true;
+    # wayvnc authenticates VNC logins against the user's Unix password.
+    # No fingerprint: the VNC client only has a password prompt.
+    pam.services.wayvnc = {
+      fprintAuth = false;
+    };
     sudo.extraRules = [
       {
         users = ["chuu"];

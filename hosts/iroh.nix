@@ -15,19 +15,6 @@
   # bgutil PO Token provider server (Rust), for Music Assistant's YouTube
   # Music provider. Not in nixpkgs yet.
 
-  # Current yt-dlp + ejs for Music Assistant: YouTube breaks older yt-dlp
-  # versions every few weeks (2026.12.06 + ejs 0.9.0 fix the current n/sig
-  # challenge failures); the pinned nixpkgs yt-dlp is 3 releases behind.
-  # Injected by prepending their site-packages to the MA service's PYTHONPATH.
-  ytdlpNew = pkgs.python313Packages.yt-dlp.overrideAttrs (old: rec {
-    version = "2026.12.06";
-    src = pkgs.fetchFromGitHub {
-      owner = "yt-dlp";
-      repo = "yt-dlp";
-      tag = version;
-      hash = "sha256-JVbE0mhbrygY9w3sKAf7kUawz9flY4UXHF+W1WsZSRw=";
-    };
-  });
   # Music Assistant: the ytmusic provider hardcodes yt-dlp player_client=web_music,
   # which YouTube answers with UNPLAYABLE for cookie sessions; yt-dlp's default
   # client set works. Patched out with a sed.
@@ -49,7 +36,7 @@
     ];
   }).overrideAttrs {
     postInstall = ''
-      f=$out/lib/python3.13/site-packages/music_assistant/providers/ytmusic/__init__.py
+      f=$(ls $out/lib/python3.*/site-packages/music_assistant/providers/ytmusic/__init__.py)
       # web_music alone gets UNPLAYABLE/403 for cookie sessions; yt-dlp's default
       # client set (tv_samsung & co) works anonymously. the premium check hardcodes
       # fmt 141 (web_music HQ); accept the 128kbps default-client fallback too.
@@ -67,36 +54,8 @@
       sed -i '/"cookiefile": StringIO(self._netscape_cookie),/d' $f
     '';
   };
-  # PO token provider plugin at 2.0.2 (nixpkgs has 1.3.1): 1.3.1-era tokens get
-  # 403'd by YouTube's current enforcement; 2.0.x mints current tokens.
-  potNew = pkgs.python313Packages.bgutil-ytdlp-pot-provider.overridePythonAttrs (old: rec {
-    version = "2.0.2";
-    src = pkgs.fetchFromGitHub {
-      owner = "Brainicism";
-      repo = "bgutil-ytdlp-pot-provider";
-      tag = "2.0.2";
-      hash = "sha256-rV85jle5R8je7iR8uZaXEdDuQEh2lf/Eoht+9k6bpC4=";
-    };
-    # 2.0.2 moved README.md to the repo root; hatchling expects it in plugin/
-    prePatch = "cp ../README.md .";
-  });
-  ejsNew = pkgs.python313Packages.yt-dlp-ejs.overridePythonAttrs (old: rec {
-    version = "0.9.0";
-    src = pkgs.fetchFromGitHub {
-      owner = "yt-dlp";
-      repo = "ejs";
-      tag = version;
-      hash = "sha256-FcPmzfDM+mkxAxY4+MsMjgelQdb33z81351pNeBFKaM=";
-    };
-    pnpmDeps = pkgs.fetchPnpmDeps {
-      pname = "yt-dlp-ejs";
-      inherit version;
-      inherit src;
-      pnpm = old.pnpmDeps.pnpm;
-      fetcherVersion = 3;
-      hash = "sha256-95++ahL7kOLuD79jwYy4Qs7K2Ai8OCqib/0ZzN2c4+c=";
-    };
-  });
+  # (bgutil removed from the MA env below — yt-dlp's builtin webpo provider
+  # handles token minting for the tv/default clients since the bump)
 
   # Extended OpenAI Conversation: LLM agent with custom base_url support
   # (the core openai_conversation hardcodes api.openai.com). Points at the
@@ -625,34 +584,15 @@ in {
     # deno on PATH: yt-dlp runs its JS challenge solver through it (without it
     # YouTube extraction fails with "The page needs to be reloaded")
     path = [pkgs.deno];
-    # current yt-dlp + ejs, taking precedence over the versions baked into the
-    # music-assistant python environment
-    # current yt-dlp + ejs PREPENDED to the module-generated PYTHONPATH
-    # (mkForce alone would drop the music-assistant env paths)
-    environment.PYTHONPATH = lib.mkForce "${ytdlpNew}/${ytdlpNew.pythonModule.sitePackages}:${ejsNew}/${ejsNew.pythonModule.sitePackages}:${
-        builtins.concatStringsSep ":" (builtins.filter
+    # stock yt-dlp (2026.12.12) + ejs (0.9.0) are current since the 26.11 pin —
+    # no overrides needed anymore; PYTHONPATH only filters bgutil out
+    environment.PYTHONPATH = lib.mkForce "${builtins.concatStringsSep ":" (builtins.filter
           # bgutil plugin out of yt-dlp's path: it only mints PO tokens for
           # web-family clients and preempts yt-dlp's builtin webpo provider,
           # which handles the default (tv) clients — without it URLs carry a
           # pot token and stream fine
           (p: !lib.hasInfix "bgutil-ytdlp-pot-provider" p)
-          (lib.splitString ":" (pkgs.music-assistant.override {
-            providers = [
-              "builtin"
-              "chromecast"
-              "dlna"
-              "fanarttv"
-              "filesystem_local"
-              "filesystem_smb"
-              "hass"
-              "hass_players"
-              "lrclib"
-              "radiobrowser"
-              "sendspin"
-              "theaudiodb"
-              "ytmusic"
-            ];
-          }).pythonPath))
+          (lib.splitString ":" maPackage.pythonPath))
       }";
   };
 

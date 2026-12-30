@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
@@ -101,6 +102,27 @@ in {
     ];
     events.before-sleep = "pidof hyprlock || hyprlock";
   };
+
+  # VNC into the sway session; firewall restricts 5900 to tailscale + LAN.
+  services.wayvnc = {
+    enable = true;
+    autoStart = true;
+    settings = {
+      address = "0.0.0.0";
+      port = 5900;
+      enable_auth = true;
+      enable_pam = true;
+      # Absolute: the generated config is a /nix/store symlink, so relative
+      # paths would resolve into the store instead of ~/.config/wayvnc.
+      rsa_private_key_file = "${config.xdg.configHome}/wayvnc/rsa_key.pem";
+    };
+  };
+
+  home.activation.wayvncRsaKey = lib.hm.dag.entryAfter ["linkGeneration"] ''
+    if [ ! -f "${config.xdg.configHome}/wayvnc/rsa_key.pem" ]; then
+      ${pkgs.openssh}/bin/ssh-keygen -m pem -f "${config.xdg.configHome}/wayvnc/rsa_key.pem" -t rsa -N ""
+    fi
+  '';
 
   programs.nvchad = {
     enable = true;
