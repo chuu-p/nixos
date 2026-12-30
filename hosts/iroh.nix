@@ -335,6 +335,7 @@ in {
     "d /mnt/at-1/minecraft 0750 pumpkin pumpkin -"
     "d /mnt/at-1/silverbullet 0750 silverbullet silverbullet -"
     "d /mnt/at-1/grafana 0750 grafana grafana -"
+    "d /mnt/at-1/life-assistant 0700 lifeassistant lifeassistant -"
   ];
   systemd.services.pumpkin = {
     after = ["mnt-at\\x2d1.mount"];
@@ -372,12 +373,60 @@ in {
     requires = ["mnt-at\\x2d1.mount"];
   };
 
+  # ── Life Assistant backup receiver ──
+  # Private WebDAV endpoint for the Android app's encrypted data-lake backups.
+  # Tailnet-only on :8443 (never funneled); separate from Silverbullet and
+  # everything else. App encrypts files client-side before upload.
+  users.users.lifeassistant = {
+    isSystemUser = true;
+    group = "lifeassistant";
+    home = "/mnt/at-1/life-assistant";
+  };
+  users.groups.lifeassistant = {};
+  systemd.services.life-assistant-backup = {
+    description = "Life Assistant encrypted backup WebDAV receiver";
+    wantedBy = ["multi-user.target"];
+    after = ["mnt-at\\x2d1.mount" "network-online.target"];
+    requires = ["mnt-at\\x2d1.mount"];
+    wants = ["network-online.target"];
+    serviceConfig = {
+      EnvironmentFile = config.sops.secrets."life-assistant-backup-env".path;
+      User = "lifeassistant";
+      Group = "lifeassistant";
+      ExecStart = "${pkgs.rclone}/bin/rclone serve webdav /mnt/at-1/life-assistant --addr 127.0.0.1:8099 --user lifeassistant --pass=\${LIFE_ASSISTANT_BACKUP_PASSWORD}";
+      Restart = "on-failure";
+      RestartSec = 3;
+      NoNewPrivileges = true;
+      PrivateTmp = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
+      ReadWritePaths = ["/mnt/at-1/life-assistant"];
+    };
+  };
+  systemd.services.life-assistant-backup-serve = {
+    description = "Expose Life Assistant backup receiver on the tailnet (8443 only)";
+    after = ["tailscaled.service" "life-assistant-backup.service"];
+    wants = ["tailscaled.service"];
+    requires = ["life-assistant-backup.service"];
+    wantedBy = ["multi-user.target"];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.unstable.tailscale}/bin/tailscale serve --bg --https=8443 http://127.0.0.1:8099";
+    };
+  };
+
   # ── sops secrets ──
   sops = {
     secrets."tapo-cloud" = {
       # TP-Link cloud email + password for tapo_control (dotenv format)
       format = "dotenv";
       sopsFile = ../secrets/tapo.env;
+    };
+    secrets."life-assistant-backup-env" = {
+      # Basic-auth password for the WebDAV receiver; dotenv format.
+      format = "dotenv";
+      sopsFile = ../secrets/life-assistant.env;
     };
   };
 
