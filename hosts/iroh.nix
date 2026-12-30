@@ -40,8 +40,9 @@
       # web_music alone gets UNPLAYABLE/403 for cookie sessions; yt-dlp's default
       # client set (tv_samsung & co) works anonymously. the premium check hardcodes
       # fmt 141 (web_music HQ); accept the 128kbps default-client fallback too.
-      grep -q 'stream_format\["format_id"\] == "141"' $f
-      sed -i 's/return stream_format\["format_id"\] == "141"/return stream_format is not None/' $f
+      # NB: 2.10.x renamed the variable (format_id, was stream_format["format_id"])
+      grep -q 'return format_id == "141"' $f
+      sed -i 's/return format_id == "141"/return format_id is not None/' $f
       # fmt 18 (progressive mp4) is the only format YouTube reliably serves while
       # the SABR experiment strips direct audio URLs; fmt18 first, m4a/HQ returns
       # automatically when YouTube relaxes again
